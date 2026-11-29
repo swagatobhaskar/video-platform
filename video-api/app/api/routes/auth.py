@@ -71,6 +71,11 @@ async def register(
     # SameSite=Strict is the most secure if your frontend & backend are on the same origin.
     # SameSite=None is required for true cross-origin cookie usage.
     
+    # 29.11.2026
+    # SameSite=None isn't needed. Browser and API share one origin through NGINX,
+    # so use SameSite=Lax (or Strict for the refresh cookie).
+    # None is the weakest setting and makes CSRF protection your only defense.
+
     response.set_cookie(
         key="refresh_token",
         value=refresh_token,

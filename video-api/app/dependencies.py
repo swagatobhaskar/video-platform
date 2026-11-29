@@ -7,7 +7,7 @@ import uuid
 
 from app.core.config import get_settings
 from app.core.database import AsyncSessionLocal
-from app.core.database import AsyncSession
+# from app.core.database import AsyncSession
 from app.models import User
 
 from app.services.image_service import ImageProcessor
