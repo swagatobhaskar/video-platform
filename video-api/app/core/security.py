@@ -32,7 +32,7 @@ async def verify_password(plain: str, hashed: str | None) -> tuple[bool, str | N
     return await asyncio.to_thread(password_hasher.verify_and_update, plain, hashed )
 
 
-def create_token(sub: string, token_type: str, expires_delta: timedelta) -> str:
+def create_token(sub: str, token_type: str, expires_delta: timedelta) -> str:
     now = datetime.now(timezone.utc)
     return jwt.encode(
         {
@@ -50,7 +50,9 @@ def create_token(sub: string, token_type: str, expires_delta: timedelta) -> str:
 def decode_token(token: str, expected_type: str) -> dict | None:
     try:
         payload = jwt.decode(
-            token, settings.secret_key. algorithms=[settings.algorithm],
+            token,
+            settings.secret_key,
+            algorithms=[settings.algorithm],
             options={"require": ["exp", "sub", "type"]},
         )
     except InvalidTokenError:
@@ -65,22 +67,33 @@ def set_auth_cookies(response: Response, user_id: str, *, refresh: bool = True) 
 
     response.set_cookie(
         "access_token",
-        create_token(user_id, "access", access_ttl)
+        create_token(user_id, "access", access_ttl),
         max_age=int(access_ttl.total_seconds()),
-        httponly=True, secure=seure, samesite="lax", path="/",
+        httponly=True,
+        secure=secure,
+        samesite="lax",
+        path="/",
     )
 
     if refresh:
         response.set_cookie(
-            "refresh_token", create_token(user_id, "refresh", refresh_ttl),
+            "refresh_token",
+            create_token(user_id, "refresh", refresh_ttl),
             max_age=int(refresh_ttl.total_seconds()),
-            httponly=True, secure=secure, samesite="strict", path=REFRESH_COOKIE_PATH,
+            httponly=True,
+            secure=secure,
+            samesite="strict",
+            path=REFRESH_COOKIE_PATH,
         )
 
     response.set_cookie(
-        "csrf_token", secrets.token_urlsafe(32),
+        "csrf_token",
+        secrets.token_urlsafe(32),
         max_age=int(refresh_ttl.total_seconds()),
-        httponly=False, secure=secure, samesite="lax", path="/"
+        httponly=False,
+        secure=secure,
+        samesite="lax",
+        path="/"
     )
 
 def clear_auth_cookies(response: Response) -> None:

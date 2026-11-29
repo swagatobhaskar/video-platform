@@ -2,13 +2,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from typing import AsyncGenerator
 from fastapi import Request, HTTPException, status, Depends
-from jose import JWTError, jwt
+# from jose import JWTError, jwt 
 import uuid
+import secrets
 
 from app.core.config import get_settings
 from app.core.database import AsyncSessionLocal
 # from app.core.database import AsyncSession
 from app.models import User
+from app.core.security import decode_token
 
 from app.services.image_service import ImageProcessor
 from app.services.thumbnail_upload_service import ThumbnailUploadService
@@ -53,44 +55,77 @@ def get_token_from_cookie(request: Request):
     return token
 
 
-async def get_current_user(token: str = Depends(get_token_from_cookie), session: AsyncSession = Depends(get_db)):
+async def get_current_user(request: Request, session: AsyncSession = Depends(get_db)) -> User:
+    token = request.cookies.get("access_token")
+    payload = decode_token(token, "access") if token else None
+
+    if not payload:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token")
+
     try:
-        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
-        user_id: str | None = payload.get("sub")    # payload.get() can potentially return None
-        
-        if user_id is None:
-            raise HTTPException(status_code=401, detail="Invalid token payload")
-    
-    except JWTError:
-        raise HTTPException(status_code=401, detail="Token is invalid or expired")
-    
-    user_result = await session.execute(
-        select(User)
-        .where(User.id == uuid.UUID(user_id))
-    )
-        
-    user = user_result.scalar_one_or_none()
-    
+        user_id = uuid.UUID(payload["sub"])
+    except ValueError:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid token payload")
+
+    user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+
     if not user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-    
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "User not found")
+
     return user
 
 
-def verify_csrf(request: Request):
-    # print("verify_csrf- headers: ", request.headers)
-    csrf_cookie = request.cookies.get('csrf_token')
-    csrf_header = request.headers.get('X-CSRF-Token')
-    # print(f"CSRF HEADER: {csrf_header} | CSRF COOKIE: {csrf_cookie} | [{csrf_header == csrf_cookie}]")
-    
-    if not csrf_cookie or not csrf_header:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="CSRF token not found!")
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
-    if csrf_cookie != csrf_header:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Invalid CSRF token! Value does not match with X-CSRF-Header!"
-        )
+
+def verify_csrf(request: Request) -> None:
+    if request.method in SAFE_METHODS:
+        return
+
+    cookie = request.cookies.get("csrf_token")
+    header = request.headers.get("X-CSRF-Token")
+
+    if not cookie or not header or not secrets.compare_digest(cookie, header):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "CSRF validation failed")
+
+# async def get_current_user(token: str = Depends(get_token_from_cookie), session: AsyncSession = Depends(get_db)):
+#     try:
+#         payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
+#         user_id: str | None = payload.get("sub")    # payload.get() can potentially return None
+        
+#         if user_id is None:
+#             raise HTTPException(status_code=401, detail="Invalid token payload")
+    
+#     except JWTError:
+#         raise HTTPException(status_code=401, detail="Token is invalid or expired")
+    
+#     user_result = await session.execute(
+#         select(User)
+#         .where(User.id == uuid.UUID(user_id))
+#     )
+        
+#     user = user_result.scalar_one_or_none()
+    
+#     if not user:
+#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    
+#     return user
+
+
+# def verify_csrf(request: Request):
+#     # print("verify_csrf- headers: ", request.headers)
+#     csrf_cookie = request.cookies.get('csrf_token')
+#     csrf_header = request.headers.get('X-CSRF-Token')
+#     # print(f"CSRF HEADER: {csrf_header} | CSRF COOKIE: {csrf_cookie} | [{csrf_header == csrf_cookie}]")
+    
+#     if not csrf_cookie or not csrf_header:
+#         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="CSRF token not found!")
+
+#     if csrf_cookie != csrf_header:
+#         raise HTTPException(
+#             status_code=status.HTTP_403_FORBIDDEN,
+#             detail="Invalid CSRF token! Value does not match with X-CSRF-Header!"
+#         )
 # --------------------------------------------------------------
 # R2 Video Storage
 # --------------------------------------------------------------
