@@ -42,7 +42,6 @@ markdown-it-py==4.0.0
 MarkupSafe==3.0.3
 mdurl==0.1.2
 packaging==26.0
-passlib==1.7.4
 pillow==12.3.0
 prometheus_client==0.25.0
 prompt_toolkit==3.0.52
@@ -55,9 +54,9 @@ pydantic-extra-types==2.11.0
 pydantic-settings==2.12.0
 pydantic_core==2.41.5
 Pygments==2.19.2
+PyJWT==2.15.1
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.1
-python-jose==3.5.0
 python-multipart==0.0.22
 python-slugify==8.0.4
 pytz==2026.2
