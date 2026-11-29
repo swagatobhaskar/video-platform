@@ -1,17 +1,18 @@
+import uuid
 from fastapi import HTTPException, Request, Response, Depends, APIRouter, Query, status, Cookie
 from sqlalchemy import select
 from datetime import timedelta
-from jose import jwt
-from jose.exceptions import JWTError
-from sqlalchemy.exc import SQLAlchemyError
+# from jose import jwt
+# from jose.exceptions import JWTError
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 import secrets
 
-from app.dependencies import get_db
+from app.dependencies import get_db, verify_csrf
 from app.models import User
 from app.core.database import AsyncSession
 from app.schemas import user_schema, auth_schema
-from app.core.security import hash_password, verify_password
-from app.core.jwt_config import create_access_token, create_refresh_token
+from app.core.security import hash_password, verify_password, set_auth_cookies, clear_auth_cookies, decode_token
+# from app.core.jwt_config import create_access_token, create_refresh_token
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -25,17 +26,25 @@ async def register(
     session: AsyncSession = Depends(get_db)
 ):
     # Check if user already exists
-    # if db.query(User).filter(User.email == new_user.email).first():
-    result = await session.execute(select(User).where(User.email == new_user_data.email))
-    if result.scalar_one_or_none():
+    if (await session.execute(select(User).where(User.email == new_user_data.email))).scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered!")
 
+    new_user = User(
+        email = new_user_data.email,
+        hashed_password = await hash_password(new_user_data.password)
+    )
+    session.add(new_user)
+
     try:
-        new_user = User(
-            email = new_user_data.email,
-            hashed_password = hash_password(new_user_data.password)
-        )
-        session.add(new_user)
+        await session.commit()
+    except IntegrityError:  # race on the unique email index
+        await session.rollback()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Email already registered!")
+    await session.refresh(new_user)
+
+    set_auth_cookies(response, str(new_user.id))
+
+    """
         await session.commit()
         await session.refresh(new_user)
         # Create JWT
@@ -97,18 +106,9 @@ async def register(
         # samesite="strict",
         samesite="none",
     )
-
+    """
     # Frontend must send this in a custom header on requests:
     # e.g., X-CSRF-Token: <csrf_token>
-
-    # return {
-    #     'message': "New user created successfully!",
-    #     'user': new_user,
-    #     'token_type': 'bearer',
-    #     'access_token': access_token,
-    #     'refresh_token': refresh_token,
-    #     'csrf_token': csrf_token
-    # }
 
 
 @router.post("/login", status_code=status.HTTP_204_NO_CONTENT)  # , response_model=auth_schema.UserLogin
@@ -118,13 +118,20 @@ async def login(
     login_data: auth_schema.LoginInput,
     session: AsyncSession = Depends(get_db)
 ):
-    # user = db.query(User).filter(User.email == login_data.email).first()
-    result = await session.execute(select(User).where(User.email == login_data.email))
-    user = result.scalar_one_or_none()
+    user = (await session.execute(select(User).where(User.email == login_data.email))).scalar_one_or_none()
+
+    valid, new_hash = await verify_password(login_data.password, user.hashed_password if user else None)
     
-    if not user or not verify_password(login_data.password, user.hashed_password):
-        raise HTTPException(status_code=401, detail="Invalid Credentials!")
+    if not user or not valid:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid Credentials!")
     
+    if new_hash:  # silently upgrades old bcrypt hashes to argon2
+        user.hashed_password = new_hash
+        await session.commit()
+
+    set_auth_cookies(response, str(user.id))
+
+    """    
     try:
         access_token = create_access_token(
             data = {"sub": str(user.id)},
@@ -170,60 +177,39 @@ async def login(
         # samesite="strict"
         samesite="none"
     )
+    """
 
     # Frontend must send this in a custom header on requests:
     # e.g., X-CSRF-Token: <csrf_token>
 
-    # return {
-    #     'message': 'login successful!',
-    #     'access_token': access_token,
-    #     'refresh_token': refresh_token,
-    #     'token_type': 'bearer',
-    #     'csrf_token': csrf_token,
-    # }
 
-
-@router.post("/refresh-token", status_code=status.HTTP_204_NO_CONTENT) # response_model=auth_schema.TokenSchema, 
-async def refresh_token(response: Response, request: Request, session: AsyncSession = Depends(get_db)):
+@router.post("/refresh-token", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_csrf)]) # response_model=auth_schema.TokenSchema, 
+async def refresh_token(
+    response: Response,
+    request: Request,
+    session: AsyncSession = Depends(get_db),
+):
     # print("COOKIE: ", request.cookies)
-    refresh_token_from_cookie = request.cookies.get("refresh_token")
-    
-    if not refresh_token_from_cookie:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token missing")
+    token = request.cookies.get("refresh_token")
+    payload = decode_token(token, "refresh") if token else None
+    if not payload:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired refresh token")
     
     try:
-        import uuid
-        payload = jwt.decode(refresh_token_from_cookie, settings.secret_key, algorithms=[settings.algorithm])
-        user_id = payload.get("sub")
-        if user_id is None:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token!")
-
-        result = await session.execute(select(User).where(User.id == uuid.UUID(user_id)))
-        user = result.scalar_one_or_none()
-        if not user:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found!")
-        
-        access_token = create_access_token(data={"sub": str(user.id)})
-        
-        # Send a new access token as cookie
-        response.set_cookie(
-            key="access_token",
-            value=access_token,
-            httponly=True,
-            secure=True,              # Set to True in production with HTTPS
-            # samesite="strict",        # or 'lax', depending on your frontend/backend separation
-            samesite="none",
-            path="/"     # Limit access to only the refresh-token route
-        )
-        # return {"access_token": access_token, "token_type": "bearer"}
+        user_id = uuid.UUID(payload["sub"])
+    except ValueError:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid refresh token")
     
-    except JWTError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token expired or invalid!")
+    user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+    if not user:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "User not found")
+
+    set_auth_cookies(response, str(user.id))    # rotates access, refresh and CSRF
     
 
-@router.post('/logout', status_code=status.HTTP_204_NO_CONTENT)
+@router.post('/logout', status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_csrf)])
 def logout(response: Response):
-    response.delete_cookie(key='access_token', httponly=True, secure=True, samesite='none')
-    response.delete_cookie(key='refresh_token', httponly=True, secure=True, samesite='none') #, path='/refresh_token')
-    response.delete_cookie(key='csrf_token', httponly=False, secure=True, samesite='none')
-    # return {"message": "Logout successful! Cookies cleared."}
+    # response.delete_cookie(key='access_token', httponly=True, secure=True, samesite='none')
+    # response.delete_cookie(key='refresh_token', httponly=True, secure=True, samesite='none') #, path='/refresh_token')
+    # response.delete_cookie(key='csrf_token', httponly=False, secure=True, samesite='none')
+    clear_auth_cookies(response)
