@@ -19,7 +19,8 @@ class Settings(BaseSettings):
     algorithm: str
     access_token_expire_minutes: int
     refresh_token_expire_days: int
-
+    cookie_secure: bool = False  # set True in production; False only for plain-HTTP dev
+    
     allowed_origins: List[str] = allowed_origins_list
 
     # docker database envs
