@@ -6,7 +6,8 @@
 	const isActive = (path: string) => page.url.pathname === path;
 </script>
 
-<header class="w-full min-h-16 md:h-20 border-b border-gray-300">
+<!-- <header class="w-full min-h-16 md:h-20 border-b border-gray-300"> -->
+<header class="flex h-16 w-full shrink-0 items-center border-b border-gray-300 md:h-20">
 	<div class="w-5/6 flex flex-row justify-between items-center">
 		<div class="p-6">
 			<a
