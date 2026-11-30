@@ -1,12 +1,12 @@
 <script lang="ts">
 
-	import { page } from '$app/state';
+	// import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 
 	import { user, authReady } from '$lib/user';
 	import { logout } from '$lib/auth';
 
-	const isActive = (path: string) => page.url.pathname === path;
+	// const isActive = (path: string) => page.url.pathname === path;
 
 	let loggingOut = $state(false);
 
