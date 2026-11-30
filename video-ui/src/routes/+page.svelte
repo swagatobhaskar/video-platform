@@ -1,7 +1,7 @@
 <script lang="ts">
     let { data } = $props();
     import VideoCard from "$lib/components/ui/VideoCard.svelte";
-    import {resolve} from "$app/paths";
+    // import {resolve} from "$app/paths";
 </script>
 
 <!-- Categories Buttons -->
