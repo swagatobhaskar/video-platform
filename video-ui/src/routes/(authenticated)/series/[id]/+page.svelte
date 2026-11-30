@@ -1,6 +1,6 @@
 <script lang="ts">
     let { data } = $props();
-
+    console.log(data);
     import { capitalize } from '$lib/utils/TextUtils.js';
     import { formatDate } from '$lib/utils/DateUtils.js';
 	import type { Category } from '$lib/types/Category.js';
@@ -14,8 +14,14 @@
         <p class="text-gray-600 text-xl">No video</p>
     {:else}
         {#each series.videos as video (video.id)}
-            <div class="p-2 border border-gray-300 rounded-md">
-                <h2 class="text-lg">{capitalize(video.title)}</h2>
+            <div class="p-2 border border-gray-300 rounded-md flex flex-row space-x-5">
+                <img
+                    src={video.thumbnail_key}
+                    alt=""
+                    loading="lazy"
+                    class="w-[200px] object-cover"
+                />
+                <h2 class="text-md font-semibold">{capitalize(video.title)}</h2>
             </div>
         {/each}
     {/if}
