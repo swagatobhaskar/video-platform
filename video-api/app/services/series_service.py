@@ -45,11 +45,11 @@ class SeriesService:
         return series
 
 
-    async def update(self, id: uuid.UUID, name: str):
+    async def update(self, id: uuid.UUID, name: str | None = None) -> Series | None:
         series = await self.series_repo.get(id)
 
         if not series:
-            raise SeriesNotFound
+            raise SeriesNotFound()
 
         if name is not None:
             series.name = name
@@ -93,7 +93,7 @@ class SeriesService:
             await self.session.rollback()
             raise
 
-    async def add_video_to_series(self, series_id: uuid.UUID, video_id: uuid.UUID, episode_number: int):
+    async def add_video_to_series(self, series_id: uuid.UUID, video_id: uuid.UUID, episode_number: int | None = None):
         series = await self.series_repo.get(series_id)
 
         if not series:

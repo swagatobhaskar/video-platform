@@ -1,5 +1,7 @@
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from typing import cast
+
 from app.exceptions.base import AppException
 
 import logging
@@ -8,16 +10,19 @@ logger = logging.getLogger(__name__)
 
 async def app_exception_handler(
     request: Request,
-    exc: AppException,
-):
-    logger.warning("%s %s -> %s: %s", request.method, request.url.path, exc.error_code, exc.message)
+    exc: Exception,
+) -> JSONResponse:
+
+    app_exc = cast(AppException, exc)
+    
+    logger.warning("%s %s -> %s: %s", request.method, request.url.path, app_exc.error_code, app_exc.message)
 
     return JSONResponse(
-        status_code=exc.status_code,
+        status_code=app_exc.status_code,
         content = {
             "success": False,
-            "error": exc.error_code,
-            "message": str(exc.message),
+            "error": app_exc.error_code,
+            "message": str(app_exc.message),
         },
     )
 """

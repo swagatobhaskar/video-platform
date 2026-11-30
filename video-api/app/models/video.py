@@ -117,7 +117,7 @@ class Video(Base):
     
     # Many videos -> one series
     series_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("series.id", ondelete="SET NULL"), nullable=True)
-    series: Mapped["Series"] = relationship("Series", back_populates="videos")
+    series: Mapped["Series | None"] = relationship("Series", back_populates="videos")
     episode_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     # Using lazy="selectin" avoids calling .selectinload() in SQLAlchemy queries
@@ -274,4 +274,4 @@ class VideoTranscript(Base):
     )
 
     def __repr__(self) -> str:
-        return f"<VideoTranscript(id={self.id}, video_id={self.video_id}, language={self.language})"
+        return f"<VideoTranscript(id={self.id}, video_id={self.video_id}, language={self.language_code})>"
