@@ -1,12 +1,20 @@
 <script lang="ts">
     import { resolve } from "$app/paths";
+    import { goto } from '$app/navigation';
+	import { login } from '$lib/auth';
+
     let email = $state('');
     let password = $state('');
+    let error = $state('');
 
-    function handleSubmit(event: SubmitEvent) {
-        event.preventDefault();
+    async function handleSubmit() {
+        try {
+			await login(email, password);
+			await goto(resolve('/'));
+		} catch (e) {
+			error = (e as Error).message;
+		}
 
-        console.log({ email, password });
         // Connect your login API here.
     }
 </script>
@@ -72,6 +80,8 @@
             </button>
         </form>
 
+        {#if error}<p>{error}</p>{/if}
+        
         <p class="mt-6 text-center text-sm text-gray-500">
             Don't have an account?
             <a
