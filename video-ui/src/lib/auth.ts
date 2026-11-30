@@ -4,7 +4,7 @@ import { apiFetch } from "./api";
 import {  user, authReady } from './user';
 
 export async function loadUser() {
-    const res = await apiFetch('/api/user/me'); // use your real "current user" endpoint
+    const res = await apiFetch('/api/user'); // use your real "current user" endpoint
     user.set(res.ok ? await res.json() : null);
     authReady.set(true);
 }
