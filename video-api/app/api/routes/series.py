@@ -18,7 +18,7 @@ async def get_series_list(series_service: SeriesService = Depends(get_series_ser
 
 
 # Series detail
-@router.get("/{series_id}", response_model=series_schema.SeriesDetailOutWithVideo)
+@router.get("/{series_id}")
 async def get_series_detail(series_id: uuid.UUID, series_service: SeriesService = Depends(get_series_service)):
     return await series_service.get_series_detail(series_id)
 

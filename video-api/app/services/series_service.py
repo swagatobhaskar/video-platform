@@ -3,6 +3,7 @@ import uuid
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from app.core.database import AsyncSession
 from app.models import Series
+from app.schemas.series_schema import SeriesDetailOutWithVideo
 from app.repositories.series_repository import SeriesRepository
 from app.repositories.video_repository import VideoRepository
 from app.exceptions.series import SeriesNotFound, SeriesAlreadyExists, VideoAlreadyInTheSeries
@@ -18,13 +19,17 @@ class SeriesService:
         return await self.series_repo.list()
 
 
-    async def get_series_detail(self, id: uuid.UUID) -> Series:
+    async def get_series_detail(self, id: uuid.UUID) -> SeriesDetailOutWithVideo:
         series = await self.series_repo.get_with_videos(id)
 
         if not series:
             raise SeriesNotFound()
 
-        return series
+        # returns thumbnail_object_key from Video model, not the property thumbnail_key
+        # return series
+
+        # to explicitly convert the returned SQLAlchemy model to your response schema
+        return SeriesDetailOutWithVideo.model_validate(series)
 
 
     async def create(self, name: str) -> Series:

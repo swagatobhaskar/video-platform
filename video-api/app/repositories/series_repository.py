@@ -25,7 +25,8 @@ class SeriesRepository:
             select(Series)
             .where(Series.id == id)
             .options(
-                selectinload(Series.videos).load_only(Video.id, Video.title, Video.episode_number)
+                # Load the actual database column thumbnail_object_key, not the @property thumbnail_key
+                selectinload(Series.videos).load_only(Video.id, Video.title, Video.episode_number, Video.thumbnail_object_key)
             )
         )
         return result.scalar_one_or_none()
