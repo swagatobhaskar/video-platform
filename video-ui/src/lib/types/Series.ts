@@ -9,5 +9,9 @@ export type Series = {
     name: string;
     created_at: string;
     updated_at: string;
-    seriesVideos: SeriesVideo[];
+    // video_count: number;
+}
+
+export type SeriesDetail = Series & {
+    videos: SeriesVideo[];
 }
