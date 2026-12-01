@@ -4,11 +4,11 @@ from datetime import datetime, timezone
 import enum
 
 from sqlalchemy import (
-    String, DateTime, func, Text, Enum, ForeignKey, Boolean,
+    select, String, DateTime, func, Text, Enum, ForeignKey, Boolean,
     Integer, Float, UniqueConstraint, BigInteger
 )
 from sqlalchemy.dialects.postgresql import UUID, JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, column_property
 
 from .base import Base
 
@@ -80,6 +80,14 @@ class Series(Base):
     # With passive_delete=True, SQLAlchemy does not load or update the child rows
     # The DB handles it internally because of the foreign key.
 
+    # use correlated subquery to get the count of videos in the series
+    # videos_count = column_property(
+    #     select(func.count(Video.id))
+    #     .where(Video.series_id == id)
+    #     .correlate_except(Video)
+    #     .scalar_subquery()
+    # )
+
     def __repr__(self) -> str:
         return f"<Series(id={self.id}, name='{self.name}')>"
 
@@ -113,7 +121,7 @@ class Video(Base):
 
     # Many videos -> one category
     category_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"), nullable=True)
-    category: Mapped["Category"] = relationship("Category", back_populates="videos")
+    category: Mapped["Category | None"] = relationship("Category", back_populates="videos")
     
     # Many videos -> one series
     series_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("series.id", ondelete="SET NULL"), nullable=True)
