@@ -1,155 +1,123 @@
 <script lang="ts">
-	import { goto } from "$app/navigation";
-  let { data } = $props();
-  import {resolve} from "$app/paths";
-  
-  import type { Category } from "$lib/types/Category.js";
-  import { capitalize } from '$lib/utils/TextUtils.js';
-  
-  let categories: Category[] = $derived(data.categories ?? []);
+    import { goto } from "$app/navigation";
+    let { data } = $props();
+    import {resolve} from "$app/paths";
+    
+    import type { Category } from "$lib/types/Category.js";
+    import { capitalize } from '$lib/utils/TextUtils.js';
+    
+    let categories: Category[] = $derived(data.categories ?? []);
 
-  let openNewCategorySection = $state(false);
+    let openNewCategorySection = $state(false);
 
-  function handleNewCategorySection() {
-    openNewCategorySection = !openNewCategorySection;
-    error = '';
-  }
-
-  let newCategoryName = $state('');
-  let newCategoryImageUrl = $state< string | null>(null)
-  let addingNewCategory = $state(false);
-  let error = $state('');
-
-  // ---------------------------------------------------------------------
-  // Image DropZone
-  // ---------------------------------------------------------------------
-
-  // Image dropzone specific states
-  let newCategoryImage = $state<File | null>(null);
-  let imagePreviewUrl = $state<string | null>(null);
-  let isDragging = $state(false);
-  let fileInput: HTMLInputElement;
-
-  const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
-
-  function handleImageSelection(file?: File) {
-    if (!file) return;
-
-    error = '';
-
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      error = 'Please select a JPG, PNG, or WebP image.';
-      return;
+    function handleNewCategorySection() {
+        openNewCategorySection = !openNewCategorySection;
+        error = '';
     }
 
-    if (imagePreviewUrl) {
-        URL.revokeObjectURL(imagePreviewUrl);
-    }
+    let newCategoryName = $state('');
+    let addingNewCategory = $state(false);
+    let error = $state('');
 
-    newCategoryImage = file;
-    imagePreviewUrl = URL.createObjectURL(file);
-  }
+    // ---------------------------------------------------------------------
+    // Image DropZone
+    // ---------------------------------------------------------------------
 
-  function handleFileDrop(event: DragEvent) {
-    event.preventDefault();
-    isDragging = false;
+    let newCategoryImage = $state<File | null>(null);
+    let imagePreviewUrl = $state<string | null>(null);
+    let isDragging = $state(false);
+    let fileInput: HTMLInputElement;
 
-    const file = event.dataTransfer?.files[0];
-    handleImageSelection(file);
-  }
+    const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 
-  function removeSelectedImage() {
-    if (imagePreviewUrl) {
-      URL.revokeObjectURL(imagePreviewUrl);
-    }
+    function handleImageSelection(file?: File) {
+        if (!file) return;
 
-    imagePreviewUrl = null;
-    newCategoryImage = null;
+        error = '';
 
-    if (fileInput) {
-      fileInput.value = '';
-    }
-  }
-
-  // The image has to be uploaded to R2 and it's returned URL has to be used
-  async function uploadCategoryImage(): Promise<string> {
-    if (!newCategoryImage) {
-        throw new Error('Please select a category image.');
-    }
-
-    const formData = new FormData();
-    formData.append('image', newCategoryImage);
-
-    const response = await fetch(
-        'http://localhost:8000/api/category',
-        {
-            method: 'POST',
-            body: formData
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        error = 'Please select a JPG, PNG, or WebP image.';
+        return;
         }
-    );
 
-    if (!response.ok) {
-        throw new Error('Failed to upload category image.');
-    }
-
-    const result: { r2_category_image_key: string } = await response.json();
-
-    if (!result.r2_category_image_key) {
-        throw new Error('Image upload did not return an image key.');
-    }
-
-    return result.r2_category_image_key;
-  }
-
-  // ---------------------------------------------------------------------
-
-  const addNewCategory = async() => {
-    if (!newCategoryName.trim()) {
-        error = 'Please enter a category name.';
+        if (file.size > MAX_IMAGE_SIZE) {
+        error = 'Image size exceeds 5 MB. Please select a smaller image.';
         return;
+        }
+
+        if (imagePreviewUrl) {
+            URL.revokeObjectURL(imagePreviewUrl);
+        }
+
+        newCategoryImage = file;
+        imagePreviewUrl = URL.createObjectURL(file);
     }
 
-    if (!newCategoryImage) {
-        error = 'Please select a category image.';
-        return;
+    function handleFileDrop(event: DragEvent) {
+        event.preventDefault();
+        isDragging = false;
+
+        const file = event.dataTransfer?.files[0];
+        handleImageSelection(file);
     }
 
-    addingNewCategory = true;
-    error = '';
+    function removeSelectedImage() {
+        if (imagePreviewUrl) {
+        URL.revokeObjectURL(imagePreviewUrl);
+        }
 
-    try {
-      // First upload image to R2
-      const imageKey = await uploadCategoryImage();
+        imagePreviewUrl = null;
+        newCategoryImage = null;
 
-      // Then create category
-      const resp = await fetch(`http://localhost:8000/api/category`, {
-        method: "POST",
-        body: JSON.stringify({
-          newCategoryName: newCategoryName.trim(),
-          newCategoryImageUrl: imageKey
-        }),
-        headers: { "Content-Type": "application/json" },
-      })
-
-      if (!resp.ok) {throw new Error("Failed to add new category");}
-      
-      await goto(resolve("/category"));  // refresh the same page
-    } catch(err) {
-      console.log(err);
-      error = err instanceof Error ? err.message : 'Something went wrong.';
-    } finally {
-      addingNewCategory = false;
-    }
-  }
-
-  function resetNewCategoryForm() {
-      newCategoryName = '';
-      newCategoryImageUrl = null; // ?
-      error = '';
-      openNewCategorySection = false;
-      removeSelectedImage();
+        if (fileInput) {
+        fileInput.value = '';
+        }
     }
 
+    // ---------------------------------------------------------------------
+
+    const addNewCategory = async() => {
+        if (!newCategoryName.trim()) {
+            error = 'Please enter a category name.';
+            return;
+        }
+
+        if (!newCategoryImage) {
+            error = 'Please select a category image.';
+            return;
+        }
+
+        addingNewCategory = true;
+        error = '';
+
+        try {
+        const formData = new FormData();
+        formData.append('name', newCategoryName.trim());
+        formData.append('image', newCategoryImage);
+
+        // Then create category
+        const resp = await fetch(`http://localhost:8000/api/category`, {
+            method: "POST",
+            body: formData,
+        })
+
+        if (!resp.ok) {throw new Error("Failed to add new category");}
+
+        await goto(resolve("/category"));  // refresh the same page
+        } catch(err) {
+        //   console.log(err);
+        error = err instanceof Error ? err.message : 'Something went wrong.';
+        } finally {
+        addingNewCategory = false;
+        }
+    }
+
+    function resetNewCategoryForm() {
+        newCategoryName = '';
+        error = '';
+        openNewCategorySection = false;
+        removeSelectedImage();
+    }
 </script>
 
 <svelte:head>
@@ -232,7 +200,7 @@
 
                 <!-- Category Image Dropzone -->
                 <div>
-                    <label class="mb-2 block text-sm font-semibold text-gray-700">
+                    <label for="category-image" class="mb-2 block text-sm font-semibold text-gray-700">
                         Category Image
                     </label>
 
@@ -265,8 +233,8 @@
                         {#if imagePreviewUrl}
                             <img
                                 src={imagePreviewUrl}
-                                alt="Selected category image"
-                                class="mb-4 h-36 w-36 rounded-xl border border-gray-200 object-cover shadow-sm"
+                                alt="Selected category"
+                                class="mb-4 w-52 rounded-xl border border-gray-200 object-cover shadow-sm"
                             />
 
                             <p class="text-sm font-semibold text-gray-800">
@@ -282,17 +250,8 @@
                             </p>
                         {:else}
                             <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50">
-                                <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke-width="1.5"
-                                    stroke="currentColor"
-                                    class="h-6 w-6 text-indigo-600"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-6 w-6 text-indigo-600">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
                                         d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-4.5-6-4.5-4.5m0 0L7.5 10.5M12 6v12"
                                     />
                                 </svg>
@@ -351,25 +310,9 @@
                         class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         {#if addingNewCategory}
-                            <svg
-                                class="h-4 w-4 animate-spin"
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                            >
-                                <circle
-                                    class="opacity-25"
-                                    cx="12"
-                                    cy="12"
-                                    r="10"
-                                    stroke="currentColor"
-                                    stroke-width="4"
-                                />
-                                <path
-                                    class="opacity-75"
-                                    fill="currentColor"
-                                    d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                                />
+                            <svg class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
                             </svg>
                             Creating...
                         {:else}
@@ -388,19 +331,8 @@
         {#if categories.length === 0}
             <div class="bg-white border border-gray-200 rounded-xl p-10 text-center">
                 <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-50">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke-width="1.5"
-                        stroke="currentColor"
-                        class="h-7 w-7 text-indigo-600"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            d="M3.75 5.25h16.5v13.5H3.75zM3.75 9h16.5"
-                        />
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-7 w-7 text-indigo-600">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 5.25h16.5v13.5H3.75zM3.75 9h16.5" />
                     </svg>
                 </div>
 
@@ -431,24 +363,11 @@
                                 />
                             {:else}
                                 <div class="flex h-full w-full items-center justify-center">
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        stroke-width="1.5"
-                                        stroke="currentColor"
-                                        class="h-10 w-10 text-gray-300"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-10 w-10 text-gray-300">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
                                             d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0L21.75 12.75"
                                         />
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            d="M3.75 3.75h16.5v16.5H3.75z"
-                                        />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75h16.5v16.5H3.75z" />
                                     </svg>
                                 </div>
                             {/if}
