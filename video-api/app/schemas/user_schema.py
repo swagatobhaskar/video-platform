@@ -6,6 +6,8 @@ from pydantic import (
     BaseModel, EmailStr, ConfigDict, field_validator, model_validator
     )
 
+from app.models import UserRoleEnum
+
 class UserBase(BaseModel):
     email: EmailStr
     
@@ -39,22 +41,17 @@ class UserCreate(UserBase):
             raise ValueError("Password must include at least one special character")
         return value
     
-    
+
 class UserOut(UserBase):
     id: UUID
     created_at: datetime
     updated_at: datetime
-    # created_at: datetime
-    # updated_at: datetime
-    
+    username: str | None = None
+    role: UserRoleEnum
+
     model_config = ConfigDict(from_attributes=True)
     # class Config:
     #     from_attributes = True
-    
-
-# class UserEdit(BaseModel):
-#     email: EmailStr | None = None
-#     password: str | None = None
     
 
 class UserPatch(BaseModel):

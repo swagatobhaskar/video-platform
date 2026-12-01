@@ -92,7 +92,7 @@ async def update_profile(
             # Use cast(str, ...) to tell the type checker "this is now a string."
             # And, not None, as is in the schema- Optional[str].
             # Since, hash_password() doesn't accept None.
-            fetched_user.hashed_password = hash_password(cast(str, updated_user_data.new_password))
+            fetched_user.hashed_password = await hash_password(cast(str, updated_user_data.new_password))
 
         await session.commit()
         await session.refresh(fetched_user)
@@ -107,4 +107,9 @@ async def update_profile(
         await session.rollback()
         print("e:: ", e)
         raise HTTPException(status_code=500, detail="Failed to update user information")
+
+
+@router.get("/all", response_model=list[user_schema.UserOut], dependencies=[Depends(get_current_user)])
+async def get_all_users(session: AsyncSession = Depends(get_db)):
+    return (await session.execute(select(User))).scalars().all()
 
