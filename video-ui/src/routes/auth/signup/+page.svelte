@@ -47,12 +47,18 @@
 
         serverError = '';
 
+        // Not required since fields are required
+        // if ( !email.trim() || !password.trim()) {
+        //     serverError = "Please insert both email and password";
+        //     return;
+        // }
+
         if (!isFormValid) return;
 
         loading = true;
 
         try {
-            const response = await fetch(`http://localhost:8000/api/auth/signup`, {
+            const response = await fetch(`/api/auth/signup`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, password }),
@@ -61,7 +67,7 @@
             // const data = await response.json();
 
             if (!response.ok) {
-                throw new Error('Signup failed. Please try again.');
+                throw new Error(`Signup failed. ${await response.text()}`);
             }
             await loadUser();
             await goto(resolve("/"));
