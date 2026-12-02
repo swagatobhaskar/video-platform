@@ -33,12 +33,12 @@
 		</div>
 		<!-- Menu Buttons -->
 		<nav class="flex items-center gap-6">
+			<a href={resolve('/category')} class="hover:text-violet-700 text-lg">Category</a>
+			<a href={resolve('/series')} class="hover:text-violet-700 text-lg">Series</a>
 			{#if $authReady}
 				{#if $user}
 					<a href={resolve('/local-upload')} class="hover:text-violet-700 text-lg">Local Upload</a>
 					<a href={resolve('/upload-history')} class="hover:text-violet-700 text-lg">My Uploads</a>
-					<a href={resolve('/category')} class="hover:text-violet-700 text-lg">Category</a>
-					<a href={resolve('/series')} class="hover:text-violet-700 text-lg">Series</a>
 					<span class="text-sm text-gray-600">{$user.email}</span>
 
 					<button
