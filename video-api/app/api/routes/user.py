@@ -7,7 +7,7 @@ from typing import cast
 
 from app.schemas import user_schema
 from app.core.database import AsyncSession
-from app.dependencies import get_current_user, get_db
+from app.dependencies import get_current_user, get_db, require_admin
 from app.core.security import hash_password, verify_password
 from app.models import User
 
@@ -109,6 +109,7 @@ async def update_profile(
         raise HTTPException(status_code=500, detail="Failed to update user information")
 
 
+# @router.get("/all", response_model=list[user_schema.UserOut], dependencies=[Depends(require_admin)])  # Important
 @router.get("/all", response_model=list[user_schema.UserOut], dependencies=[Depends(get_current_user)])
 async def get_all_users(session: AsyncSession = Depends(get_db)):
     return (await session.execute(select(User))).scalars().all()
