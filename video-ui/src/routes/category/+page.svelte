@@ -3,6 +3,8 @@
     let { data } = $props();
     import {resolve} from "$app/paths";
     
+    import { user, authReady } from '$lib/user';
+
     import type { Category } from "$lib/types/Category.js";
     import { capitalize } from '$lib/utils/TextUtils.js';
     
@@ -26,7 +28,7 @@
     let newCategoryImage = $state<File | null>(null);
     let imagePreviewUrl = $state<string | null>(null);
     let isDragging = $state(false);
-    let fileInput: HTMLInputElement;
+    let fileInput = $state<HTMLInputElement>();
 
     const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 
@@ -70,7 +72,7 @@
         newCategoryImage = null;
 
         if (fileInput) {
-        fileInput.value = '';
+            fileInput.value = '';
         }
     }
 
@@ -139,26 +141,28 @@
                     <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-gray-900">
                         Cartoon Categories
                     </h1>
-                    <button
-                      type="button"
-                      onclick={handleNewCategorySection}
-                      // class="w-fit p-2 border border-indigo-300 rounded-xl hover:bg-indigo-400 font-bold hover:text-white cursor-pointer"
-                      class="inline-flex w-fit items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold
-                      text-white shadow-sm transition-colors hover:bg-indigo-700"
-                    >
-                      {#if openNewCategorySection}                          
-                        <span>X</span>
-                        Cancel
-                      {:else}
-                          <span>+</span>
-                          New Category
-                      {/if}
-                  </button>
-                </div>
 
-                <!-- <p class="text-sm text-gray-500">
-                    {categories.length} {categories.length === 1 ? 'category' : 'categories'} available
-                </p> -->
+                    {#if $authReady}
+				        {#if $user}
+                            <button
+                                type="button"
+                                onclick={handleNewCategorySection}
+                                // class="w-fit p-2 border border-indigo-300 rounded-xl hover:bg-indigo-400 font-bold hover:text-white cursor-pointer"
+                                class="inline-flex w-fit items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold
+                                text-white shadow-sm transition-colors hover:bg-indigo-700"
+                                >
+                                {#if openNewCategorySection}                          
+                                    <span>X</span>
+                                    Cancel
+                                {:else}
+                                    <span>+</span>
+                                    New Category
+                                {/if}
+                            </button>
+                        {/if}
+                    {/if}
+
+                </div>
             </div>
         </div>
 
