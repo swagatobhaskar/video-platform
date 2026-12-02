@@ -9,7 +9,7 @@ import secrets
 from app.core.config import get_settings
 from app.core.database import AsyncSessionLocal
 # from app.core.database import AsyncSession
-from app.models import User
+from app.models import User, UserRoleEnum
 from app.core.security import decode_token
 
 from app.services.image_service import ImageProcessor
@@ -72,6 +72,12 @@ async def get_current_user(request: Request, session: AsyncSession = Depends(get
     if not user:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "User not found")
 
+    return user
+
+
+async def require_admin(user: User = Depends(get_current_user)) -> User:
+    if user.role != UserRoleEnum.ADMIN:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admins only")
     return user
 
 
