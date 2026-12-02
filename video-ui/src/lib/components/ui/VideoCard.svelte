@@ -29,7 +29,7 @@
 
 <a
     href={resolve(`/video/${video.id}`)}
-    class="block w-90 border border-gray-300 rounded-sm shadow-md overflow-hidden bg-white
+    class="block w-90 border border-gray-300 rounded-md shadow-md overflow-hidden bg-white
     transition hover:shadow-xl hover:-translate-y-1 cursor-pointer"
 >
     <!-- Video Thumbnail -->
