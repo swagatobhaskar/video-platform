@@ -4,6 +4,11 @@
     // import {resolve} from "$app/paths";
 </script>
 
+<svelte:head>
+    <title>Cartoon Dikhao | Cartoons for kids</title>
+    <meta name="description" content="Cartoon for kids." />
+</svelte:head>
+
 <!-- Categories Buttons -->
 <!-- <section id="category-buttons" class="w-full md:w-1/6 h-10 ml-auto mr-5 my-2">
     <div class="flex flex-row items-center gap-2 text-white font-medium py-1">
