@@ -1,29 +1,84 @@
 <script lang="ts">
-
+    import { goto } from "$app/navigation";
     import { resolve } from "$app/paths";
+    import { loadUser } from "$lib/auth";
 
     let email = $state('');
     let password = $state('');
     let confirmPassword = $state('');
-    let error = $state('');
+    
+    let loading = $state(false);
+    let serverError = $state('');
+    // let success = $state(false);
 
-    function handleSubmit(event: SubmitEvent) {
+    // Reactive validation
+    let emailError = $derived(
+        email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+            ? 'Please enter a valid email address.'
+            : ''
+    );
+
+    let passwordError = $derived(
+        password.length > 0 && password.length < 8
+            ? 'Password should be minimum of eight characters.'
+            : ''
+    );
+
+    let confirmPasswordError = $derived(
+        confirmPassword.length > 0 && password !== confirmPassword
+            ? 'Passwords do not match.'
+            : ''
+    );
+
+    let isEmailValid = $derived(
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    );
+
+    let isPasswordValid = $derived(password.length >= 8);
+
+    let isFormValid = $derived(
+        isEmailValid &&
+        isPasswordValid &&
+        password === confirmPassword
+    );
+
+    async function handleSignup(event: SubmitEvent) {
         event.preventDefault();
 
-        error = '';
+        serverError = '';
 
-        if (password !== confirmPassword) {
-            error = 'Passwords do not match.';
-            return;
+        if (!isFormValid) return;
+
+        loading = true;
+
+        try {
+            const response = await fetch(`http://localhost:8000/api/auth/signup`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password }),
+            });
+
+            // const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error('Signup failed. Please try again.');
+            }
+            await loadUser();
+            await goto(resolve("/"));
+            
+            // email = '';
+            // password = '';
+
+        } catch (err) {
+            serverError = err instanceof Error ? err.message : 'Something went wrong.';
+        } finally {
+            loading = false;
         }
-
-        console.log({ email, password });
-        // Connect your signup API here.
     }
 </script>
 
 <svelte:head>
-    <title>Sign up</title>
+    <title>Sign up | Create an Account</title>
     <meta name="description" content="Create your account." />
 </svelte:head>
 
@@ -38,7 +93,7 @@
             </p>
         </div>
 
-        <form onsubmit={handleSubmit} class="space-y-5">
+        <form onsubmit={handleSignup} class="space-y-5">
             <div>
                 <label
                     for="email"
@@ -55,6 +110,12 @@
                     required
                     class="w-full rounded-md border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
                 />
+
+                {#if emailError}
+                    <p class="mt-1.5 text-xs text-red-600">
+                        {emailError}
+                    </p>
+                {/if}
             </div>
 
             <div>
@@ -77,6 +138,12 @@
                 <p class="mt-1.5 text-xs text-gray-500">
                     Must be at least 8 characters.
                 </p>
+
+                {#if passwordError}
+                    <p class="mt-1.5 text-xs text-red-600">
+                        {passwordError}
+                    </p>
+                {/if}
             </div>
 
             <div>
@@ -95,19 +162,30 @@
                     required
                     class="w-full rounded-md border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
                 />
+
+                {#if confirmPasswordError}
+                    <p class="mt-1.5 text-xs text-red-600">
+                        {confirmPasswordError}
+                    </p>
+                {/if}
             </div>
 
-            {#if error}
+            {#if serverError}
                 <p class="text-sm text-red-600" role="alert">
-                    {error}
+                    {serverError}
                 </p>
             {/if}
 
             <button
                 type="submit"
+                disabled={loading || !isFormValid}
                 class="w-full rounded-md bg-gray-900 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800"
             >
-                Create account
+                {#if loading}
+                    Creating account...
+                {:else}
+                    Create account
+                {/if}
             </button>
         </form>
 
