@@ -39,7 +39,7 @@
 				{#if $user}
 					<a href={resolve('/local-upload')} class="hover:text-violet-700 text-lg">Local Upload</a>
 					<a href={resolve('/upload-history')} class="hover:text-violet-700 text-lg">My Uploads</a>
-					<span class="text-sm text-gray-600">{$user.email}</span>
+					<span class="text-sm text-gray-600">{$user.username ?? $user.email}</span>
 
 					<button
 						onclick={handleLogout}
