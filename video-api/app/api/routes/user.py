@@ -4,6 +4,7 @@ from fastapi import HTTPException, status, Depends
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from typing import cast
+import uuid
 
 from app.schemas import user_schema
 from app.core.database import AsyncSession
@@ -61,55 +62,85 @@ async def update_profile(
     session: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    try:
+    result = await session.execute(
+        select(User).where(User.id == current_user.id)
+    )
+    fetched_user = result.scalar_one_or_none()
+    
+    if not fetched_user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found!")
+
+    if updated_user_data.username:
+        # check if username exists
         result = await session.execute(
-            select(User).where(User.id == current_user.id)
+            select(User).where(User.username == updated_user_data.username)
         )
-        fetched_user = result.scalar_one_or_none()
+        existing_user = result.scalar_one_or_none()
+        if existing_user:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username is already taken!")
         
-        if not fetched_user:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found!")
+        fetched_user.username = updated_user_data.username
+
+    if updated_user_data.email:
+        # Check if new email is already taken
+        result = await session.execute(
+            select(User).where(User.email == updated_user_data.email)
+        )
+        existing_user = result.scalar_one_or_none()
+        # Make sure the email isn't used by a different user
+        if existing_user:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email is already taken!")
         
-        if updated_user_data.email:
-            # Check if new email is already taken
-            result = await session.execute(
-                select(User).where(User.email == updated_user_data.email)
-            )
-            existing_user = result.scalar_one_or_none()
-            # Make sure the email isn't used by a different user
-            if existing_user:
-                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email is already taken!")
-            
-            fetched_user.email = updated_user_data.email
+        fetched_user.email = updated_user_data.email
 
-        # Update password if old_password is provided
-        if updated_user_data.old_password:
-            # Verify old password
-            if not verify_password(updated_user_data.old_password, fetched_user.hashed_password):
-                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Incorrect old password!")
+    # Update password if old_password is provided
+    if updated_user_data.old_password:
+        # Verify old password
+        if not verify_password(updated_user_data.old_password, fetched_user.hashed_password):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Incorrect old password!")
 
-            # Hash the new password before saving it
-            # Use cast(str, ...) to tell the type checker "this is now a string."
-            # And, not None, as is in the schema- Optional[str].
-            # Since, hash_password() doesn't accept None.
-            fetched_user.hashed_password = await hash_password(cast(str, updated_user_data.new_password))
+        # Hash the new password before saving it
+        # Use cast(str, ...) to tell the type checker "this is now a string."
+        # And, not None, as is in the schema- Optional[str].
+        # Since, hash_password() doesn't accept None.
+        fetched_user.hashed_password = await hash_password(cast(str, updated_user_data.new_password))
 
-        # Change user role
-        if updated_user_data.role is not None:
-            fetched_user.role = updated_user_data.role
-
+        # DO NOT UPDATE ROLE HERE, SINCE ONLY ADMIN CAN CHANGE IT
+    try:
         await session.commit()
         await session.refresh(fetched_user)
 
-        return {
-            "message": "Profile updated successfully.",
-            "status_code": status.HTTP_200_OK,
-            "user": fetched_user
-        }
+    except Exception as e:
+        await session.rollback()
+        # print("e:: ", e)
+        raise HTTPException(status_code=500, detail="Failed to update user information")
+    
+    return {
+        "message": "Profile updated successfully.",
+        "status_code": status.HTTP_200_OK,
+        "user": fetched_user
+    }
+    
+
+@router.patch("/{user_id}/role", status_code=status.HTTP_200_OK, dependencies=[Depends(require_admin)])
+async def change_user_role(user_id: uuid.UUID, updated_role_data: user_schema.RoleUpdate, session: AsyncSession = Depends(get_db)):
+    user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found!")
+
+    # Change user role
+    if user.role is not None: # and updated_role_data.role is not None:
+        user.role = updated_role_data.role
+
+    try:
+        await session.commit()
+        await session.refresh(user)
+        return user
     
     except Exception as e:
         await session.rollback()
-        print("e:: ", e)
+        # print("e:: ", e)
         raise HTTPException(status_code=500, detail="Failed to update user information")
 
 

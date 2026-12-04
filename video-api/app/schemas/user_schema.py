@@ -3,7 +3,7 @@ import re
 from uuid import UUID
 from typing_extensions import Self
 from pydantic import (
-    BaseModel, EmailStr, ConfigDict, field_validator, model_validator
+    BaseModel, EmailStr, ConfigDict, Field, field_validator, model_validator
     )
 
 from app.models import UserRoleEnum
@@ -21,7 +21,10 @@ class UserBase(BaseModel):
         return value
     
 class UserCreate(UserBase):
-    password: str
+    username: str = Field(min_length=3, max_length=30)
+    password: str = Field(min_length=8)
+
+    model_config = ConfigDict(str_strip_whitespace=True)  # Leading and trailing whitespace is removed from string inputs.
     
     # Define a validator for the password field
     @field_validator("password")
@@ -56,10 +59,11 @@ class UserOut(UserBase):
 
 class UserPatch(BaseModel):
     email: EmailStr | None = None
+    username: str | None = None
     old_password: str | None = None
     new_password: str | None = None
     confirm_password: str | None = None
-    role: UserRoleEnum | None = None
+    # role: UserRoleEnum | None = None
     
     @model_validator(mode='after')
     def check_passwords_match(self) -> Self:
@@ -71,6 +75,10 @@ class UserPatch(BaseModel):
         if self.new_password != self.confirm_password:
             raise ValueError('New Password and Confirm Password do not match')
         return self
+
+
+class RoleUpdate(BaseModel):
+    role: UserRoleEnum # it can't be None since this request is explicitly for role update
 
 class UpdateProfileResponse(BaseModel):
     message: str
