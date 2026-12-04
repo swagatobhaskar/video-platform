@@ -9,14 +9,17 @@ export async function loadUser() {
     authReady.set(true);
 }
 
-export async function login(email: string, password: string) {
+export async function login(email: string, username: string, password: string) {  // identifier is either email or username
     const res = await fetch('/api/auth/login', {
         method: "POST",
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({
+            identifier: email.trim() || username.trim(),
+            password 
+        })
     });
+    if (res.status === 401) {throw new Error("Invalid username/email or password");}
     if (!res.ok) throw new Error('Login failed, please try again');
-    if (res.status === 401) throw new Error("Invalid email or password");
     await loadUser();
 }
 

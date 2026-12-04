@@ -4,18 +4,25 @@
 	import { login } from '$lib/auth';
 
     let email = $state('');
+    let username = $state('');
     let password = $state('');
     let error = $state('');
 
     async function handleSubmit() {
+        if (!username.trim() && !email.trim()) {
+            // The && ensures that the error appears only when both fields are empty.
+            error = "Please enter either your username or email.";
+            return;
+        }
+
+        error = '';
+
         try {
-			await login(email, password);
+			await login(email, username, password);
 			await goto(resolve('/'));
 		} catch (e) {
 			error = (e as Error).message;
 		}
-
-        // Connect your login API here.
     }
 </script>
 
@@ -38,6 +45,25 @@
         <form onsubmit={handleSubmit} class="space-y-5">
             <div>
                 <label
+                    for="username"
+                    class="mb-2 block text-sm font-medium text-gray-700"
+                >
+                    Username
+                </label>
+                <input
+                    id="username"
+                    type="text"
+                    bind:value={username}
+                    placeholder="Enter username"
+                    
+                    class="w-full rounded-md border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+                />
+            </div>
+
+            <p class="text-center text-gray-400 text-sm">or</p>
+
+            <div>
+                <label
                     for="email"
                     class="mb-2 block text-sm font-medium text-gray-700"
                 >
@@ -49,7 +75,6 @@
                     bind:value={email}
                     placeholder="you@example.com"
                     autocomplete="email"
-                    required
                     class="w-full rounded-md border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
                 />
             </div>
@@ -80,7 +105,7 @@
             </button>
         </form>
 
-        {#if error}<p>{error}</p>{/if}
+        {#if error}<p class="text-red-500 text-md my-1 text-center">{error}</p>{/if}
         
         <p class="mt-6 text-center text-sm text-gray-500">
             Don't have an account?

@@ -3,6 +3,7 @@
     import { resolve } from "$app/paths";
     import { loadUser } from "$lib/auth";
 
+    let username = $state('');
     let email = $state('');
     let password = $state('');
     let confirmPassword = $state('');
@@ -16,6 +17,16 @@
         email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
             ? 'Please enter a valid email address.'
             : ''
+    );
+
+    let usernameError = $derived(
+        username.length > 0 && username.length < 3
+            ? 'Username should be minimum of three characters.'
+            : ''
+    );
+
+    let isUsernameValid = $derived(
+        username.trim().length >= 3
     );
 
     let passwordError = $derived(
@@ -39,7 +50,8 @@
     let isFormValid = $derived(
         isEmailValid &&
         isPasswordValid &&
-        password === confirmPassword
+        password === confirmPassword &&
+        isUsernameValid
     );
 
     async function handleSignup(event: SubmitEvent) {
@@ -61,13 +73,14 @@
             const response = await fetch(`/api/auth/signup`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password }),
+                body: JSON.stringify({ email, password, username: username.trim(), }),
             });
 
             // const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(`Signup failed. ${await response.text()}`);
+                const data = await response.json();
+                throw new Error(data.detail || "Signup failed. Please try again.");
             }
             await loadUser();
             await goto(resolve("/"));
@@ -100,6 +113,30 @@
         </div>
 
         <form onsubmit={handleSignup} class="space-y-5">
+            <div>
+                <label
+                    for="username"
+                    class="mb-2 block text-sm font-medium text-gray-700"
+                >
+                    Username
+                </label>
+                <input
+                    id="username"
+                    type="text"
+                    bind:value={username}
+                    placeholder="Choose a username"
+                    minlength="3"
+                    required
+                    class="w-full rounded-md border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+                />
+
+                {#if usernameError}
+                    <p class="mt-1.5 text-xs text-red-600">
+                        {usernameError}
+                    </p>
+                {/if}
+            </div>
+
             <div>
                 <label
                     for="email"
