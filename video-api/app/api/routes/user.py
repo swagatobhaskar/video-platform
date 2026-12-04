@@ -94,6 +94,10 @@ async def update_profile(
             # Since, hash_password() doesn't accept None.
             fetched_user.hashed_password = await hash_password(cast(str, updated_user_data.new_password))
 
+        # Change user role
+        if updated_user_data.role is not None:
+            fetched_user.role = updated_user_data.role
+
         await session.commit()
         await session.refresh(fetched_user)
 
@@ -109,8 +113,8 @@ async def update_profile(
         raise HTTPException(status_code=500, detail="Failed to update user information")
 
 
-# @router.get("/all", response_model=list[user_schema.UserOut], dependencies=[Depends(require_admin)])  # Important
-@router.get("/all", response_model=list[user_schema.UserOut], dependencies=[Depends(get_current_user)])
+# @router.get("/all", response_model=list[user_schema.UserOut], dependencies=[Depends(get_current_user)])
+@router.get("/all", response_model=list[user_schema.UserOut], dependencies=[Depends(require_admin)])
 async def get_all_users(session: AsyncSession = Depends(get_db)):
     return (await session.execute(select(User))).scalars().all()
 

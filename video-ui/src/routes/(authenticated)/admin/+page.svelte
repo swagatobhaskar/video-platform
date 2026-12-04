@@ -79,6 +79,11 @@
             .map((part) => part[0].toUpperCase())
             .join('');
     }
+
+    async function updateUserRole(userId: string, newRole: 'admin' | 'user') {
+        // Implementation for updating user role
+    }
+    
 </script>
 
 <svelte:head>
@@ -88,24 +93,24 @@
 
 <div class="mx-auto max-w-360 px-4 py-8 sm:px-6 lg:px-12">
     <!-- Header -->
-    <header class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <header class="mb-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
             <div class="mb-3 text-xs text-gray-400">
                 Administration / Users
             </div>
 
-            <h1 class="text-2xl font-semibold tracking-tight text-gray-900">
+            <!-- <h1 class="text-2xl font-semibold tracking-tight text-gray-900">
                 Users
             </h1>
 
             <p class="mt-2 text-sm text-gray-500">
                 Manage and view all internal users.
-            </p>
+            </p> -->
         </div>
 
-        <div class="w-fit rounded-md border border-gray-200 bg-white px-3 py-2 text-xs text-gray-600">
+        <!-- <div class="w-fit rounded-md border border-gray-200 bg-white px-3 py-2 text-xs text-gray-600">
             {users.length} total users
-        </div>
+        </div> -->
     </header>
 
     <!-- Statistics -->
@@ -266,6 +271,17 @@
 
                                     {user.role === 'admin' ? 'Admin' : 'User'}
                                 </span>
+                                <div class="mt-2">
+                                    <button
+                                        class="text-xs font-medium text-blue-600 hover:text-blue-800 cursor-pointer"
+                                        onclick={() => updateUserRole(
+                                            user.id,
+                                            user.role === 'admin' ? 'user' : 'admin'
+                                        )}
+                                    >
+                                        {user.role === 'admin' ? 'Make User' : 'Make Admin'}
+                                    </button>
+                                </div>
                             </td>
 
                             <td class="px-6 py-4 text-sm text-gray-500">

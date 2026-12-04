@@ -59,7 +59,8 @@ class UserPatch(BaseModel):
     old_password: str | None = None
     new_password: str | None = None
     confirm_password: str | None = None
-
+    role: UserRoleEnum | None = None
+    
     @model_validator(mode='after')
     def check_passwords_match(self) -> Self:
         # check if old_password is present
