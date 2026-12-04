@@ -1,11 +1,13 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from datetime import datetime
 import uuid
 import enum
 from .user_schema import UserOut
 
 class LoginInput(BaseModel):
-    email: EmailStr
+    # email: EmailStr
+    # username: str
+    identifier: str = Field(min_length=1)  # either email or username
     password: str
     
 # class UserLogin(BaseModel):

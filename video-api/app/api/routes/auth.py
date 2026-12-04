@@ -1,6 +1,6 @@
 import uuid
 from fastapi import HTTPException, Request, Response, Depends, APIRouter, Query, status, Cookie
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from datetime import timedelta
 # from jose import jwt
 # from jose.exceptions import JWTError
@@ -25,12 +25,22 @@ async def register(
     new_user_data: user_schema.UserCreate,
     session: AsyncSession = Depends(get_db)
 ):
+    email = str(new_user_data.email).strip().lower()
+    username = new_user_data.username.strip()
+
     # Check if user already exists
-    if (await session.execute(select(User).where(User.email == new_user_data.email))).scalar_one_or_none():
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered!")
+    existing_user = (
+        await session.execute(
+            select(User).where(or_(User.email == email, User.username == username))
+        )
+    ).scalar_one_or_none()
+
+    if existing_user:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email or username already registered!")
 
     new_user = User(
-        email = new_user_data.email,
+        email = email,
+        username = username,
         hashed_password = await hash_password(new_user_data.password)
     )
     session.add(new_user)
@@ -39,7 +49,7 @@ async def register(
         await session.commit()
     except IntegrityError:  # race on the unique email index
         await session.rollback()
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Email already registered!")
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Email or username already registered!")
     await session.refresh(new_user)
 
     set_auth_cookies(response, str(new_user.id))
@@ -118,12 +128,16 @@ async def login(
     login_data: auth_schema.LoginInput,
     session: AsyncSession = Depends(get_db)
 ):
-    user = (await session.execute(select(User).where(User.email == login_data.email))).scalar_one_or_none()
+    identifier = login_data.identifier.strip() # either email or username
+    
+    user = (await session.execute(select(User).where(
+        (User.email == identifier) | (User.username == identifier)
+    ))).scalar_one_or_none()
 
     valid, new_hash = await verify_password(login_data.password, user.hashed_password if user else None)
     
     if not user or not valid:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid Credentials!")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid username/email or password")
     
     if new_hash:  # silently upgrades old bcrypt hashes to argon2
         user.hashed_password = new_hash
