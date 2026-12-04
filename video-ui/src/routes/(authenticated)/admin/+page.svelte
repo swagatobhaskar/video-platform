@@ -1,13 +1,18 @@
 
 <script lang="ts">
     import type { PageData } from './$types';
+    import { invalidate } from '$app/navigation';
 
     let { data }: { data: PageData } = $props();
+
+    import { apiFetch } from "$lib/api";
 
     let search = $state('');
     let roleFilter = $state<'all' | 'admin' | 'user'>('all');
     let sortBy = $state<'created_at' | 'email'>('created_at');
     let sortDirection = $state<'asc' | 'desc'>('desc');
+
+    let changingRole = $state(false);
 
     const users = $derived(data.users);
 
@@ -81,7 +86,28 @@
     }
 
     async function updateUserRole(userId: string, newRole: 'admin' | 'user') {
-        // Implementation for updating user role
+        changingRole = true;
+
+        try{
+            const resp = await apiFetch(`/api/user/${userId}/role`, {
+                method: 'PATCH',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ role: newRole })
+            });
+
+            if (!resp.ok) {
+                throw new Error("Couldn't change role.");
+            }
+
+            // Reload data from +page.ts
+            await invalidate('app:users');
+            
+        } catch (err) {
+            console.error(err);
+            return err instanceof Error ? err.message : String(err);
+        } finally {
+            changingRole = false;
+        }
     }
     
 </script>
@@ -263,23 +289,25 @@
                                     class:bg-green-50={user.role === 'user'}
                                     class:text-green-700={user.role === 'user'}
                                 >
-                                    <span
+                                    <!-- <span
                                         class="h-1.5 w-1.5 rounded-full"
                                         class:bg-purple-500={user.role === 'admin'}
                                         class:bg-green-500={user.role === 'user'}
-                                    ></span>
+                                    ></span> -->
 
                                     {user.role === 'admin' ? 'Admin' : 'User'}
                                 </span>
                                 <div class="mt-2">
                                     <button
-                                        class="text-xs font-medium text-blue-600 hover:text-blue-800 cursor-pointer"
+                                        class="text-xs font-medium text-blue-600 hover:text-blue-800 cursor-pointer disabled:opacity-50"
+                                        disabled={changingRole}
                                         onclick={() => updateUserRole(
                                             user.id,
                                             user.role === 'admin' ? 'user' : 'admin'
                                         )}
                                     >
-                                        {user.role === 'admin' ? 'Make User' : 'Make Admin'}
+                                        <!-- {user.role === 'admin' ? 'Make User' : 'Make Admin'} -->
+                                        {changingRole ? 'Updating...' : user.role === 'admin' ? 'Make User' : 'Make Admin'}
                                     </button>
                                 </div>
                             </td>
