@@ -7,7 +7,7 @@ from .user_schema import UserOut
 class LoginInput(BaseModel):
     # email: EmailStr
     # username: str
-    identifier: str = Field(min_length=1)  # either email or username
+    identifier: str = Field(min_length=3)  # either email or username
     password: str
     
 # class UserLogin(BaseModel):
