@@ -1,10 +1,13 @@
 <script lang="ts">
+    import { invalidateAll } from '$app/navigation';
     let { data } = $props();
     import { resolve } from '$app/paths';
     import { capitalize } from '$lib/utils/TextUtils.js';
     import { formatDate } from '$lib/utils/DateUtils.js';
 	import type { CategoryDetail } from '$lib/types/Category.js';
-    
+    import { user, authReady } from "$lib/user.js";
+    import { apiFetch } from '$lib/api';
+
     let category: CategoryDetail = $derived(data.category);
     let editName = $state<boolean>(false);
     let newName = $state<string>('');
@@ -17,6 +20,7 @@
 
     const handleNameChange = async () => {
         if (!newName.trim()) return;
+        nameChangeError = '';
 
         // It has to be FormData since the backend accepts it as Form
         // It doesn't require setting header in request
@@ -24,22 +28,24 @@
         formData.append('name', newName);
 
         try {
-            const resp = await fetch(`/api/category/${data.category.id}`, {     // or will it be http://backend:8000/api/category/<id> or http://localhost/api/category/<id> ?
+            const resp = await apiFetch(`/api/category/${data.category.id}`, {
                 method: 'PATCH',
                 body: formData
             });
 
             if (!resp.ok) {
-                const error = await resp.json();
+                // the error body isn't always JSON (e.g. a proxy error page)
+                const error = await resp.json().catch(() => ({}));
                 nameChangeError = error.detail ?? 'Update failed';
                 return;
             }
 
-            const updatedCategory = await resp.json();
+            // The reload after invalidateAll() replaces data.category with the server's version, so you don't need to copy fields yourself.
+            // const updatedCategory = await resp.json();
+            // category.name = updatedCategory.name;
+            // category.updated_at = updatedCategory.updated_at;
 
-            category.name = updatedCategory.name;
-            category.updated_at = updatedCategory.updated_at;
-
+            await invalidateAll(); // re-runs every active load (page + layouts) with fresh data
             editName = false;
         } catch (err) {
             nameChangeError = err instanceof Error ? err.message : String(err);
@@ -56,79 +62,6 @@
     />
 </svelte:head>
 
-<!-- <div class="w-4/5 mx-auto mt-5">
-    <div class="flex flex-row"> -->
-
-        <!-- Left Section: Image + Name with edit and delete option -->
-        <!-- <section class="w-1/4 h-screen">
-            <div class="relative">
-                <img 
-                    src={category.r2_category_image_key}
-                    alt={category.name }
-                    height="600"
-                    width="600"
-                    class="flex-none aspect-square w-full object-cover rounded-md"
-                />
-                <div class="absolute bottom-5 right-5 z-50 p-2 bg-white rounded-md">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
-                    </svg>
-                </div>
-            </div>
-
-            <div class="space-y-3 mt-2">
-                {#if editName}
-                    <div class="flex items-center gap-3 w-full my-1">
-                        <input
-                            type="text"
-                            bind:value={newName}
-                            class="border rounded px-2 py-1"
-                        />
-
-                        <button class="bg-indigo-500 text-white px-3 py-1 rounded" onclick={handleNameChange}>
-                            Save
-                        </button>
-
-                        <button
-                            class="bg-gray-600 text-white px-3 py-1 rounded"
-                            onclick={() => editName = false}
-                        >
-                            Cancel
-                        </button>
-                        {#if nameChangeError}
-                            {nameChangeError}
-                        {/if}
-                    </div>
-                {:else}
-                    <h1 class="font-bold text-gray-700 text-4xl flex flex-row space-x-10 relative">
-                        {capitalize(category.name)}
-                        <button aria-label="Edit category name" onclick={handleEditName} class="absolute left-40 p-2 bg-white rounded-md shadow-sm shadow-gray-300">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-6">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
-                            </svg>
-                        </button>
-                    </h1>
-                {/if}
-                <p>Created at: {formatDate(category.created_at)}</p>
-                <p>Updated at: {formatDate(category.updated_at)}</p>
-            </div>
-        </section> -->
-
-        <!-- Right section: Linked Videos -->
-        <!-- <section class="w-3/4 ml-10 text-left">
-            <p class="text-4xl font-semibold">Videos in {capitalize(category.name)} category</p>
-            {#each category.videos as video (video.id)}
-                <div class="">
-                    <img src={video.thumbnail_object_key} alt="thumbnail" />
-                    <p>{video.id}</p>
-                    <p>{video.title}</p>
-                </div>
-            {/each}
-        </section>
-    </div>
-    
-</div> -->
-
 
 <div class="min-h-screen bg-gray-50">
     <div class="max-w-6xl mx-auto px-5 py-10 sm:px-8">
@@ -137,10 +70,7 @@
         <nav aria-label="Breadcrumb" class="mb-6">
             <ol class="flex items-center gap-2 text-sm">
                 <li>
-                    <a
-                        href={resolve('/category')}
-                        class="font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
-                    >
+                    <a href={resolve('/category')} class="font-medium text-indigo-600 hover:text-indigo-800 transition-colors">
                         Categories
                     </a>
                 </li>
@@ -170,44 +100,27 @@
                             />
                         {:else}
                             <div class="flex h-full items-center justify-center text-gray-300">
-                                <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke-width="1.5"
-                                    stroke="currentColor"
-                                    class="h-16 w-16"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        d="M3.75 3.75h16.5v16.5H3.75z"
-                                    />
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-16 w-16">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75h16.5v16.5H3.75z"/>
                                 </svg>
                             </div>
                         {/if}
-
-                        <!-- Edit Image Button -->
-                        <button
-                            type="button"
-                            aria-label="Edit category image"
-                            class="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-lg bg-white text-gray-700 shadow-md hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
-                        >
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke-width="1.5"
-                                stroke="currentColor"
-                                class="h-5 w-5"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"
-                                />
-                            </svg>
-                        </button>
+                        {#if $authReady}
+                            {#if $user}
+                                <!-- Edit Image Button -->
+                                <button
+                                    type="button"
+                                    aria-label="Edit category image"
+                                    class="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-lg bg-white text-gray-700 shadow-md hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-5 w-5">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"
+                                        />
+                                    </svg>
+                                </button>
+                            {/if}
+                        {/if}
                     </div>
 
                     <!-- Category Details -->
@@ -257,28 +170,22 @@
                                 <h1 class="text-2xl font-bold tracking-tight text-gray-900">
                                     {capitalize(category.name)}
                                 </h1>
-
-                                <button
-                                    type="button"
-                                    aria-label="Edit category name"
-                                    onclick={handleEditName}
-                                    class="shrink-0 rounded-lg p-2 text-gray-400 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
-                                >
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        stroke-width="1.5"
-                                        stroke="currentColor"
-                                        class="h-5 w-5"
-                                    >
-                                        <path
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"
-                                        />
-                                    </svg>
-                                </button>
+                                {#if $authReady}
+                                    {#if $user}
+                                        <button
+                                            type="button"
+                                            aria-label="Edit category name"
+                                            onclick={handleEditName}
+                                            class="shrink-0 rounded-lg p-2 text-gray-400 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-5 w-5">
+                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                    d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"
+                                                />
+                                            </svg>
+                                        </button>
+                                    {/if}
+                                {/if}
                             </div>
                         {/if}
 
@@ -336,17 +243,8 @@
                 {#if !category.videos || category.videos.length === 0}
                     <div class="rounded-xl border border-gray-200 bg-white p-10 text-center">
                         <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-50">
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke-width="1.5"
-                                stroke="currentColor"
-                                class="h-7 w-7 text-indigo-600"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-7 w-7 text-indigo-600">
+                                <path stroke-linecap="round" stroke-linejoin="round"
                                     d="m15.75 10.5 4.72-2.36a.75.75 0 0 1 1.08.67v6.38a.75.75 0 0 1-1.08.67l-4.72-2.36M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9A2.25 2.25 0 0 0 13.5 5.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"
                                 />
                             </svg>
