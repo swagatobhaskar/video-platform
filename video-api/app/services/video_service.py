@@ -73,7 +73,7 @@ class VideoService:
         raise VideoNotFound()  # This should not happen if the video exists, but it's a safeguard.            
 
 
-    async def publish(self, video_id: UUID):
+    async def publish(self, video_id: UUID) -> Video:
         video = await self.video_repository.get_unpublished_video(video_id)
 
         if not video:
