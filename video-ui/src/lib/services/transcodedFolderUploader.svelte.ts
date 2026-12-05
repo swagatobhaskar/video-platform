@@ -460,6 +460,7 @@ export function createTranscodedFolderUploader() {
             state.status = "completed";
             stopSpeedTracking();
         } catch (error) {
+            console.error("Upload loop failed:", error);
             if (run.stopped) return;
             state.status = "failed";
             state.error = error instanceof Error ? error.message : "Upload failed";
