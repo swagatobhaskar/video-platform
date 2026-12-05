@@ -31,6 +31,11 @@
 	);
 </script>
 
+<svelte:head>
+	<title>Your videos</title>
+	<description>View and manage your uploaded videos.</description>
+</svelte:head>
+
 <main class="mx-auto w-full max-w-5xl px-4 py-6 text-[#0f0f0f]">
 	<h1 class="mb-4 text-xl font-medium">Your videos</h1>
  
