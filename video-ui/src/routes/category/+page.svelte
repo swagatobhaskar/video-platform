@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { goto } from "$app/navigation";
+    import { invalidateAll } from "$app/navigation";
     let { data } = $props();
     import {resolve} from "$app/paths";
     
@@ -7,6 +7,7 @@
 
     import type { Category } from "$lib/types/Category.js";
     import { capitalize } from '$lib/utils/TextUtils.js';
+	import { apiFetch } from "$lib/api.js";
     
     let categories: Category[] = $derived(data.categories ?? []);
 
@@ -93,26 +94,31 @@
         error = '';
 
         try {
-        const formData = new FormData();
-        formData.append('name', newCategoryName.trim());
-        formData.append('image', newCategoryImage);
+            const formData = new FormData();
+            formData.append('name', newCategoryName.trim());
+            formData.append('image', newCategoryImage);
 
-        // Then create category
-        const resp = await fetch(`http://localhost:8000/api/category`, {
-            method: "POST",
-            body: formData,
-        })
+            const resp = await apiFetch(`/api/category`, {
+                method: "POST",
+                body: formData,
+            })
 
-        if (!resp.ok) {throw new Error("Failed to add new category");}
+            if (!resp.ok) {throw new Error("Failed to add new category");}
 
-        await goto(resolve("/category"));  // refresh the same page
+            // Creation succeeded
+            newCategoryName = '';
+            newCategoryImage = null;
+            openNewCategorySection = false;
         } catch(err) {
-        //   console.log(err);
-        error = err instanceof Error ? err.message : 'Something went wrong.';
+            //   console.log(err);
+            error = err instanceof Error ? err.message : 'Something went wrong.';
         } finally {
-        addingNewCategory = false;
+            addingNewCategory = false;
         }
-    }
+
+        // Refresh separately, after loading state is reset
+        await invalidateAll();
+    };
 
     function resetNewCategoryForm() {
         newCategoryName = '';
