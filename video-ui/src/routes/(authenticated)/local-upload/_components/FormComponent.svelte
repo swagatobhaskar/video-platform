@@ -7,9 +7,13 @@
 
     import KeywordInput from './KeywordInput.svelte';
 
-    type Category = { id: number; name: string; };
+    import { MetadataFormController } from "$lib/controllers/metadataFormController.svelte";
 
-    type Series = { id: number; name: string; };
+    const formController = MetadataFormController();
+
+    type Category = { id: string; name: string; };
+
+    type Series = { id: string; name: string; };
 
     let categories = $state<Category[]>([]);
     let seriesList = $state<Series[]>([]);
@@ -22,7 +26,10 @@
         // publication_status is display-only; only the publish endpoint changes it.
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { publication_status, ...autosaveFields } = formController.formData;
-        return JSON.stringify(autosaveFields);
+        return JSON.stringify({
+            ...autosaveFields,
+            category_id: autosaveFields.category_id || null,    // normalize the value before saving if your dropdown can produce an empty string
+        });
     }
 
     let lastSavedSnapshot = buildSnapshot();
@@ -56,12 +63,6 @@
     });
     
     let activeTab = $state("video");
-
-    import {
-        MetadataFormController
-    } from "$lib/controllers/metadataFormController.svelte";
-
-    const formController = MetadataFormController();
     
     // One-time initialisation: the parent recreates this component via
     // {#key data.videoId}, so later changes to `initialData` are intentionally ignored.
@@ -81,13 +82,14 @@
     let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
     let publishErrors = $state<Record<string, string[]> | null>(null); // null = unknown yet
-   
+    let canPublish = $state(false);
     let publishing = $state(false);
     let publishMessage = $state('');
 
     const isDraft = $derived(formController.formData.publication_status === 'draft');
     const readyToPublish = $derived(
-        isDraft && publishErrors !== null && Object.keys(publishErrors).length === 0
+        // isDraft && publishErrors !== null && Object.keys(publishErrors).length === 0
+        isDraft && canPublish
     );
 
     let readinessRequest = 0; // ignore out-of-order responses
@@ -99,10 +101,18 @@
             const resp = await fetch(`/api/video/${videoId}/publish-readiness`);
             if (!resp.ok) throw new Error('readiness check failed');
             const data = await resp.json();
-            if (request === readinessRequest) publishErrors = data.errors;
+            if (request !== readinessRequest) return;
+            // if (request === readinessRequest) publishErrors = data.errors;
+            canPublish = data.can_publish;
+            publishErrors = data.errors ?? null;
         } catch (err) {
-            if (request === readinessRequest) publishErrors = null; // unknown, so hide the button
-            console.error(err);
+            // if (request === readinessRequest) publishErrors = null; // unknown, so hide the button
+            if (request === readinessRequest) {
+                canPublish = false;
+                publishErrors = null;
+            }
+
+            console.error('Readiness check failed:', err);
         }
     }
 
@@ -383,7 +393,7 @@
                 <option value="music">Music</option>
                 <option value="gaming">Gaming</option> -->
                 {#each categories as category (category.id)}
-                    <option value={category.name}>
+                    <option value={category.id}>
                         {category.name}
                     </option>
                 {/each}
