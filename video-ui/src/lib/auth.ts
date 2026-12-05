@@ -9,12 +9,12 @@ export async function loadUser() {
     authReady.set(true);
 }
 
-export async function login(email: string, username: string, password: string) {  // identifier is either email or username
+export async function login(identifier: string, password: string) {  // email: string, username: string
     const res = await fetch('/api/auth/login', {
         method: "POST",
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-            identifier: email.trim() || username.trim(),
+            identifier: identifier.trim(),
             password 
         })
     });

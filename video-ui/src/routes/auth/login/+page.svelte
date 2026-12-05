@@ -3,14 +3,16 @@
     import { goto } from '$app/navigation';
 	import { login } from '$lib/auth';
 
-    let email = $state('');
-    let username = $state('');
+    // let email = $state('');
+    // let username = $state('');
+    let identifier = $state('');
     let password = $state('');
     let error = $state('');
 
-    async function handleSubmit() {
-        if (!username.trim() && !email.trim()) {
-            // The && ensures that the error appears only when both fields are empty.
+    async function handleSubmit(event: SubmitEvent) {
+        event.preventDefault();
+
+        if (!identifier.trim()) {
             error = "Please enter either your username or email.";
             return;
         }
@@ -18,7 +20,7 @@
         error = '';
 
         try {
-			await login(email, username, password);
+            await login(identifier, password);
 			await goto(resolve('/'));
 		} catch (e) {
 			error = (e as Error).message;
@@ -45,36 +47,18 @@
         <form onsubmit={handleSubmit} class="space-y-5">
             <div>
                 <label
-                    for="username"
+                    for="identifier"
                     class="mb-2 block text-sm font-medium text-gray-700"
                 >
-                    Username
+                    Username / Email
                 </label>
                 <input
-                    id="username"
+                    id="identifier"
                     type="text"
-                    bind:value={username}
-                    placeholder="Enter username"
-                    
-                    class="w-full rounded-md border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
-                />
-            </div>
-
-            <p class="text-center text-gray-400 text-sm">or</p>
-
-            <div>
-                <label
-                    for="email"
-                    class="mb-2 block text-sm font-medium text-gray-700"
-                >
-                    Email
-                </label>
-                <input
-                    id="email"
-                    type="email"
-                    bind:value={email}
-                    placeholder="you@example.com"
-                    autocomplete="email"
+                    bind:value={identifier}
+                    placeholder="Enter username or email"
+                    autocomplete="username"
+                    required
                     class="w-full rounded-md border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
                 />
             </div>
