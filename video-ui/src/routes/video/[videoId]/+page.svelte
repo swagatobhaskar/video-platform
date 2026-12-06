@@ -1,11 +1,12 @@
 <script lang="ts">
-    import DashPlayer from '$lib/components/DashPlayer.svelte';
+    let { data } = $props();
+	import { page } from '$app/state';
+	import { resolve } from "$app/paths";
+	import DashPlayer from '$lib/components/DashPlayer.svelte';
     import VideoSuggestions from '$lib/components/VideoSuggestions.svelte';
     // import type { VideoView } from '$lib/types/VideoView';
-	import { page } from '$app/state';
+	
 	import { VideoJsonLd, serializeJsonLd } from '$lib/seo/VideoJsonLd.js';
-
-    let { data } = $props();
 	let video = $derived(data.video);
 
     // import { page } from '$app/state';  // no longer reading videoId from URL parameter
@@ -91,21 +92,26 @@
         <div class="mt-3 flex items-center justify-between gap-4 border-t border-neutral-200 pt-3">
             <div class="flex min-w-0 items-center gap-2">
                 {#if video.category}
-                    {#if video.category.r2_category_image_key}
-                        <img
-							src={video.category.r2_category_image_key}
-							alt=""
-							class="size-10 shrink-0 rounded-full bg-neutral-200 object-cover"
-						/>
-                    {:else}
-                        <span
-                            class="flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-xs font-medium text-neutral-600"
-                            aria-hidden="true"    
-                        >
-                            {video.category.name.charAt(0).toUpperCase()}
-                        </span>
-                    {/if}
-                    <span class="truncate text-sm font-medium text-neutral-900">{video.category.name}</span>
+					<a
+						href={resolve(`/category/${video.category?.id}`)}
+						class="group inline-flex min-w-0 items-center gap-2 rounded-md transition-colors hover:opacity-90"
+					>
+						{#if video.category.r2_category_image_key}
+							<img
+								src={video.category.r2_category_image_key}
+								alt=""
+								class="size-10 shrink-0 rounded-full bg-neutral-200 object-cover"
+							/>
+						{:else}
+							<span
+								class="flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-xs font-medium text-neutral-600"
+								aria-hidden="true"    
+							>
+								{video.category.name.charAt(0).toUpperCase()}
+							</span>
+						{/if}
+						<span class="truncate text-sm font-medium text-neutral-900">{video.category.name}</span>
+					</a>
                 {/if}
             </div>
 
