@@ -147,10 +147,10 @@ class Video(Base):
     seo_tags: Mapped[List[str]] = mapped_column(JSONB, nullable=True, default=list)
     focus_keywords: Mapped[List[str]] = mapped_column(JSONB, nullable=True, default=list)
     secondary_keywords: Mapped[List[str]] = mapped_column(JSONB, nullable=True, default=list)
-    seo_summary_en: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    seo_summary_en: Mapped[str | None] = mapped_column(Text, nullable=True)
     keywords: Mapped[List[str]] = mapped_column(JSONB, nullable=True, default=list)
     meta_title: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    meta_description: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    meta_description: Mapped[str | None] = mapped_column(Text, nullable=True)
     thumbnail_alt_text: Mapped[str | None] = mapped_column(String(255), nullable=True)
     search_intent: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
