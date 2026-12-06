@@ -18,8 +18,6 @@
 
     const handleThumbnailUpload = async () => {
         const thumbnail_file = thumbnailInput.state.selectedFile;
-        // const videoId = "2bdfd33c-c577-4f80-b0b7-fe3bd0772bcc";
-        // console.log("Uploading thumbnail for videoId:", videoId, "file:", thumbnail_file);
         if (!videoId || !thumbnail_file) return;
 
         uploading = true;
@@ -45,17 +43,6 @@
             thumbnailInput.cancelSelectedFile(); // clear the local selection
         } catch (err: unknown) {
             error = err instanceof Error ? err.message : 'Unknown error occurred';
-            // if (err instanceof Error) {
-            //     if (err.name === "AbortError") {
-            //         console.log("Upload cancelled");
-            //     } else {
-            //         console.error("From else: ", err);
-            //         error = err.message;
-            //     }
-            // } else {
-            //     console.error(err);
-            //     error = 'Unknown error occurred';
-            // }
         } finally {
             uploading = false;
         }
@@ -86,9 +73,7 @@
 >
     <!-- If uploaded, show thumbnail from R2 link -->
     {#if thumbnailR2Url}
-        <!-- <div class="inset-5 rounded-3xl pointer-events-auto flex items-center justify-center text-center p-10"> my old code -->
         <div class="h-full flex flex-col items-center justify-center gap-3">
-            <!-- <img src={thumbnailR2Url} alt="thumbnail" width="400" height="300" /> my old code -->
             <!-- Remove / change -->
             <img src={thumbnailR2Url} alt="thumbnail" class="max-h-56 object-contain" />
             <button type="button" onclick={changeThumbnail}
@@ -97,7 +82,6 @@
             </button>
         </div>
     {:else if !thumbnailPreviewUrl}
-        <!-- {#if !thumbnailPreviewUrl} -->
         <!-- Upload Thumbnail -- inner border -->
         <div class="absolute inset-3 border-2 border-dashed border-gray-200 rounded-2xl pointer-events-auto
             flex items-center justify-center text-center p-10"
@@ -132,7 +116,6 @@
 
                 <button
                     type="button"
-                    // onclick={openThumbnailFileDialog}  my old code
                     onclick={(e) => { e.stopPropagation(); openThumbnailFileDialog(); }}
                     class="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
                 >
@@ -160,6 +143,5 @@
             {error}
             {handleThumbnailUpload}
         />
-        <!-- {/if} -->
     {/if}
 </div>
