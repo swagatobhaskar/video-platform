@@ -132,11 +132,26 @@
 		<p class="mt-1 text-xs text-[#606060]">
 			{statusLabel}{#if dateText}&nbsp;•&nbsp;{dateText}{/if}
 		</p>
+
+		{#if video.publication_status === 'published'}
+			<div class="my-2">
+				<a
+					href={resolve(`/local-upload/${video.id}`)}
+					class="cursor-pointer rounded-sm px-4 py-2 text-sm font-medium bg-[#0f0f0f] text-white"
+				>
+					Edit
+				</a>
+			</div>
+		{/if}
  
 		{#if video.publication_status === 'draft'}
 			<span class="mt-2 inline-block rounded bg-[#ffdbdb] border border-[#f8b8b8] px-1.5 py-0.5 text-xs text-[#606060]">
 				Can not be published yet! Not visible to viewers.
 			</span>
+
+			<a href={resolve(`/local-upload/${video.id}`)} class="mt-2 inline-block text-sm font-medium text-blue-600 hover:text-blue-800">
+				Complete video details
+			</a>
 
 			<div class="mt-3">
 				{#if loadingPublishReadiness}
