@@ -132,17 +132,6 @@
                 keepFocus: true,
             });
 
-            // const transcodedFiles = folderInputController.state.selectedDirFiles;
-            
-            // Because selectedDirFiles is always an array, use the following instead of- if (transcodedFiles) {}
-            // if (transcodedFiles.length > 0) {
-            //     uploader.start(transcodedFiles, {
-            //         videoId: videoId,
-            //         transcodedUploadSessionId: transcodedUploadSessionId,
-            //         // concurrency, batchSize, maxRetries all optional, defaults are sane
-            //     });
-            // }
-
             // Not awaited on purpose: start() runs for the whole upload and reports
             // its own failures through uploader.state.
             uploader.start(
@@ -177,56 +166,6 @@
         const id = untrack(() => data.videoId);
         if (id) invalidate(`app:video:${id}`);
     });
-
-    // // 1. Fetch the available details of a video
-    // let video = $state<VideoView | undefined>(undefined);
-    // let videoError = $state<string | null>(null);
-
-    // $effect(() => {
-    //     // Immediate clearing of stale video data.
-    //     // Proper cancellation when navigating between video IDs.
-    //     // Explicit error state for the UI.
-    //     // No accidental display of the previous video's thumbnail or manifest.
-    //     const id = videoId;
-
-    //     if (!id) {
-    //         video = undefined;
-    //         videoError = null;
-    //         console.error("Video Id Not found in the VideoPlayer!");
-    //         return;
-    //     }
-
-    //     const abortController = new AbortController();
-
-    //     // Clear previous video's data immediately.
-    //     video = undefined;
-    //     videoError = null;
-
-    //     (async () => {
-    //         try {
-    //             const resp = await fetch(`/api/video/view/${id}`, {
-    //                 signal: abortController.signal,
-    //             });
-
-    //             if (!resp.ok) {
-    //                 throw new Error(`Failed to fetch object key: ${resp.status}`);
-    //             }
-    //             const data: VideoView = await resp.json();
-    //             // video = data;
-    //             if (!abortController.signal.aborted) {
-    //                 video = data;
-    //             }
-
-    //         } catch (error) {
-    //             if (abortController.signal.aborted) return; // expected on cleanup
-    //             console.error("Failed to fetch video:", error);
-    //             videoError = "Could not load video details.";
-    //         }
-    //     }) ();
-
-    //     // Runs when videoId changes or this effect is destroyed.
-    //     return () => abortController.abort();
-    // });
 </script>
 
 <FolderUploadModal
