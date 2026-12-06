@@ -50,7 +50,7 @@
 
         <!-- Category -->
         <p class="text-sm text-gray-600 font-medium">
-            {video.category.name}
+            {video.category?.name}
         </p>
 
         <!-- Meta -->
