@@ -192,7 +192,18 @@
             {/key}
 
             <div class="h-screen w-1/3 flex flex-col justify-evenly">
-                <ThumbnailCard videoId={data.videoId} />
+                {#if data.video?.thumbnail_object_key}
+                    <div class="h-80 p-1 overflow-hidden rounded-lg bg-gray-100">
+                        <img
+                            src={data.video?.thumbnail_object_key}
+                            alt={data.video?.thumbnail_alt_text?? ''}
+                            width="300"
+                            class="w-full h-full object-contain"
+                        >
+                    </div>
+                {:else}
+                    <ThumbnailCard videoId={data.videoId} />
+                {/if}
                 <!-- Video Player -->
                 <DashPlayer src={data.video?.dash_manifest_key} poster={data.video?.thumbnail_object_key} />
             </div>
