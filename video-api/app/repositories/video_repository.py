@@ -15,7 +15,7 @@ class VideoRepository:
     # pagination later
     async def list(self) -> list[Video]:
         result = await self.session.execute(select(Video))
-        return result.scalars().all()
+        return list(result.scalars().all())
 
     async def list_videos(self, status: VideoPublicationStatusEnum | None = None):
         query = select(Video).options(
@@ -169,7 +169,7 @@ class VideoRepository:
                 selectinload(Video.transcode_task).load_only(TranscodeTask.status, TranscodeTask.progress_percent),
             )
         )
-        return result.scalars().all()
+        return list(result.scalars().all())
 
     async def get_with_transcripts(self, video_id: UUID):
         result = await self.session.execute(
@@ -227,6 +227,20 @@ class VideoRepository:
     
         return result.scalar_one_or_none()
 
+
+    async def get_by_id(self, id: UUID):
+        result = await self.session.execute(
+            select(Video)
+            .options(
+                selectinload(Video.category),
+                selectinload(Video.series),
+                selectinload(Video.video_transcripts),
+            )
+            .where(Video.id == id)
+        )
+
+        return result.scalar_one_or_none()
+
     async def get_drafts(self):
         result = await self.session.execute(
             select(Video)
@@ -244,6 +258,7 @@ class VideoRepository:
         return result.scalars().all()
 
     async def archive_video(self, id: UUID) -> bool:
+        # For an UPDATE statement, SQLAlchemy returns a CursorResult at runtime, which exposes rowcount.
         result = await self.session.execute(
             update(Video)
             .where(
@@ -253,8 +268,11 @@ class VideoRepository:
             .values(publication_status=VideoPublicationStatusEnum.ARCHIVED)
         )
 
-        await self.session.flush()
-        return result.rowcount > 0
+        # await self.session.flush()
+        # return result.rowcount > 0
+
+        archived_video_id = result.scalar_one_or_none()
+        return archived_video_id is not None
 
     async def slug_exists(self, slug: str, exclude_video_id: UUID | None = None) -> bool:
         # Look for a video with the given slug.
