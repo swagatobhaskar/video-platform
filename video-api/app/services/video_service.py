@@ -4,12 +4,21 @@ from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 
 from app.domain.video_manager import VideoManager
 from app.repositories.video_repository import VideoRepository
+from app.repositories.series_repository import SeriesRepository
+from app.repositories.category_repository import CategoryRepository
+from app.repositories.video_transcript_repository import VideoTranscriptRepository
 from app.models import Video, VideoPublicationStatusEnum
 from app.exceptions.video import VideoPublishError, VideoNotFound, VideoArchiveFailed, DuplicateEntryError
+from app.exceptions.series import SeriesNotFound
+from app.exceptions.category import CategoryNotFound
+from app.exceptions.video_transcript import VideoTranscriptNotFound
 from app.core.database import AsyncSession
 from app.storage.r2_video_storage import R2VideoStorage
 from app.storage.image_storage import ImageStorage
-from app.schemas.video_schema import VideoUploadHistoryRead, VideoMetadataUpdate, VideoSEOUpdate
+from app.schemas.video_schema import (
+    PublishReadinessResponse, VideoUploadHistoryRead, VideoMetadataUpdate, 
+    VideoSEOUpdate, AutoSaveFormData, VideoPlayerViewSchema
+)
 
 from app.core.config import get_settings
 settings = get_settings()
@@ -20,6 +29,9 @@ class VideoService:
         session: AsyncSession,
         video_repository: VideoRepository,
         storage: R2VideoStorage,
+        series_repository: SeriesRepository,
+        category_repository: CategoryRepository,
+        video_transcript_repository: VideoTranscriptRepository,
         # manager: VideoManager should probably not be injected because the VideoManager is created for a particular Video
         # So you don't have a reusable manager instance to inject.
         # manager: VideoManager
@@ -27,10 +39,41 @@ class VideoService:
         self.session = session
         self.video_repository = video_repository
         self.storage = storage
+        self.series_repository = series_repository
+        self.category_repository = category_repository
+        self.video_transcript_repository = video_transcript_repository
         # self.manager = manager
 
 
-    async def publish(self, video_id: UUID):
+    async def get_publish_readiness(self, video_id: UUID) -> PublishReadinessResponse:
+        video_stage = await self.video_repository.get_publication_stage(video_id)
+        
+        if video_stage is None:
+            raise VideoNotFound()
+
+        if video_stage == VideoPublicationStatusEnum.PUBLISHED:
+            # return { "published": True, "can_publish": True, "errors": None }
+            return PublishReadinessResponse(published=True, can_publish=True, errors=None)
+        
+        if video_stage == VideoPublicationStatusEnum.DRAFT:
+            video = await self.video_repository.get_unpublished_video(video_id)
+            
+            if not video:
+                raise VideoNotFound()
+
+            manager = VideoManager(video)
+            
+            # return { "published": False, "can_publish": manager.can_publish, "errors": manager.publish_errors }
+            return PublishReadinessResponse(
+                published=False,
+                can_publish=manager.can_publish,
+                errors=manager.publish_errors if not manager.can_publish else None
+            )
+
+        raise VideoNotFound()  # This should not happen if the video exists, but it's a safeguard.            
+
+
+    async def publish(self, video_id: UUID) -> Video:
         video = await self.video_repository.get_unpublished_video(video_id)
 
         if not video:
@@ -58,6 +101,16 @@ class VideoService:
             await self.session.rollback()
             # logger.exception("Database Error. Video publish failed!")
             raise
+
+        # Fetch a fresh instance with relationships loaded
+
+        # Another important improvement: Set expire_on_commit=False
+        # This prevents SQLAlchemy from automatically expiring ORM attributes after a commit.
+        # It is generally a useful configuration for FastAPI applications using SQLAlchemy's async ORM.
+        video = await self.video_repository.get_by_id(video_id)
+
+        if not video:
+            raise VideoNotFound()
 
         return video
         # A bare `raise` is correct. What does bare raise mean?
@@ -105,7 +158,7 @@ class VideoService:
 
         # Delete storage objects only after DB deletion succeeds.
         if object_key:
-            self.storage.delete_video(object_key)
+            self.storage.delete_video(str(object_key))
 
         if thumbnail_key:
             image_storage = ImageStorage()
@@ -150,12 +203,14 @@ class VideoService:
                 slug=video.slug,
                 language=video.language,
                 episode_number=video.episode_number,
-                thumbnail_object_key=video.thumbnail_object_key,
+                thumbnail_object_key=video.thumbnail_key,
                 created_at=video.created_at,
                 category=video.category,
                 series=video.series,
                 video_status=video.processing_status,
                 progress_percent=video.progress_percent,
+                publication_status=video.publication_status,
+                published_at=video.published_at,
             )
             for video in videos
         ]
@@ -304,15 +359,17 @@ class VideoService:
                 raise ValueError("Slug already exists.")
 
         VIDEO_UPDATEABLE_FIELDS = {
+            "series_id",
+            "category_id",
             "title",
             "description",
             "slug",
             "language",
             "episode_number",
-            "seo_tags",
-            "keywords",
+            # "seo_tags",
+            # "keywords",
             "secondary_keywords",
-            "focus_keyword",
+            "focus_keywords",
             "seo_summary_en",
             "meta_title",
             "meta_description",
@@ -340,4 +397,107 @@ class VideoService:
             raise
 
         return video
-    
+
+
+    async def autosave_formdata(self, video_id: UUID, req:AutoSaveFormData):
+        video = await self.video_repository.get(video_id)
+        
+        if not video:
+            raise VideoNotFound()
+
+        autosave_data = req.model_dump(exclude_unset=True)
+
+        return await self.update_video_fields(video_id, autosave_data)
+
+
+    async def get_video_player_page_data(self, video_id: UUID):
+        """
+        Input: video_id
+
+        Output: title, description, meta_title, meta_description, JSON-LD,
+            series, category, category_name, category_image_url,
+            thumbnail_object_key, dash/hls manifest key,
+            published at, bitrate, codec, width, height, fps, view count,
+            like count, dislike count, thumbnail_alt_text, duration_seconds,
+            language, slug.
+            
+            Also, upload session info: upload_session_id, upload_status, uploaded_files_count, total_files.
+        """
+        
+        video = await self.video_repository.get_with_category_series_transcript_upload_session(video_id)
+                
+        if not video:
+            raise VideoNotFound()
+
+        # Get related data
+        series = video.series
+        category = video.category
+        transcripts = video.video_transcripts or []
+
+        # Defaults when no upload session exists
+        upload_session_id = None
+        upload_status = None
+        uploaded_files_count = None
+        total_files = None
+
+        # Prefer TranscodedUploadSession, for now
+        if video.transcoded_upload_session:
+            session = video.transcoded_upload_session
+
+            upload_session_id = session.id
+            upload_status = session.status.value
+            uploaded_files_count = session.uploaded_files_count
+            total_files = session.total_files
+
+        elif video.upload_session:
+            session = video.upload_session
+
+            upload_session_id = session.id
+            upload_status = session.status.value
+            uploaded_files_count = session.uploaded_parts_count
+            total_files = session.total_parts
+        
+        return VideoPlayerViewSchema(
+            id = video.id,
+            title = video.title,
+            slug = video.slug,
+            language = video.language,
+            description = video.description,
+            meta_title = video.meta_title,
+            meta_description = video.meta_description,
+
+            thumbnail_object_key = video.thumbnail_key,
+            thumbnail_alt_text = video.thumbnail_alt_text,
+
+            dash_manifest_key = video.dash_manifest_key,
+            hls_manifest_key = video.hls_manifest_key,
+
+            published_at = video.published_at,
+            bitrate = video.bitrate,
+            codec = video.codec,
+            width = video.width,
+            height = video.height,
+            fps = video.fps,
+            duration_seconds = video.duration_seconds,
+            
+            view_count = video.view_count,
+            like_count = video.like_count,
+            dislike_count = video.dislike_count,
+
+            category=category,
+            series=series,
+            video_transcripts=transcripts,
+
+            category_id = video.category_id,
+            # category_name = category.name,
+            # category_image_url = category.image_url,
+            
+            series_id = video.series_id,
+            # series_name = series.name,
+            episode_number = video.episode_number,
+
+            upload_session_id=upload_session_id,
+            upload_status=upload_status,
+            uploaded_files_count=uploaded_files_count,
+            total_files=total_files,
+        )

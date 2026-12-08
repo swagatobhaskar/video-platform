@@ -1,7 +1,7 @@
-type Video = {
+type SeriesVideo = {
     id: string;
     title: string;
-    thumbnail_object_key: string;
+    thumbnail_key: string;
 }
 
 export type Series = {
@@ -9,5 +9,9 @@ export type Series = {
     name: string;
     created_at: string;
     updated_at: string;
-    videos: Video[];
+    // video_count: number;
+}
+
+export type SeriesDetail = Series & {
+    videos: SeriesVideo[];
 }

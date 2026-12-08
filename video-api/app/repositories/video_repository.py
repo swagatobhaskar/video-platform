@@ -15,7 +15,7 @@ class VideoRepository:
     # pagination later
     async def list(self) -> list[Video]:
         result = await self.session.execute(select(Video))
-        return result.scalars().all()
+        return list(result.scalars().all())
 
     async def list_videos(self, status: VideoPublicationStatusEnum | None = None):
         query = select(Video).options(
@@ -46,21 +46,50 @@ class VideoRepository:
                 selectinload(Video.category),
                 selectinload(Video.series),
                 selectinload(Video.video_transcripts),
-                selectinload(Video.upload_session),    
+                selectinload(Video.upload_session),
+                selectinload(Video.transcoded_upload_session),
                 selectinload(Video.transcode_task),
             )
         )
+        return result.scalar_one_or_none()
+
+
+    async def get_with_category_series_transcript_upload_session(self, video_id: UUID):
+        result = await self.session.execute(
+            select(Video)
+            .options(
+                selectinload(Video.category),
+                selectinload(Video.series),
+                selectinload(Video.video_transcripts),
+                selectinload(Video.transcoded_upload_session),
+                selectinload(Video.upload_session),
+            )
+            .where(Video.id == video_id)
+        )
+
         return result.scalar_one_or_none()
 
     
     async def create(
         self,
         title: str | None = None,
+        width: int | None = None,
+        height: int | None = None,
+        codec: str | None = None,
+        fps: float | None = None,
+        bitrate: int | None = None,
+        duration_seconds: float | None = None,
         publication_status: VideoPublicationStatusEnum = VideoPublicationStatusEnum.DRAFT,
         **extra
     ) -> Video:
         video = Video(
             title=title,
+            width=width,
+            height=height,
+            codec=codec,
+            fps=fps,
+            bitrate=bitrate,
+            duration_seconds=duration_seconds,
             publication_status=publication_status,
             **extra
         )
@@ -140,7 +169,7 @@ class VideoRepository:
                 selectinload(Video.transcode_task).load_only(TranscodeTask.status, TranscodeTask.progress_percent),
             )
         )
-        return result.scalars().all()
+        return list(result.scalars().all())
 
     async def get_with_transcripts(self, video_id: UUID):
         result = await self.session.execute(
@@ -151,10 +180,8 @@ class VideoRepository:
     
         return result.scalar_one_or_none()
 
-    async def get_for_player(self, video_id: UUID):
-        pass
 
-    async def get_for_admin(self, status: VideoPublicationStatusEnum):
+    async def get_for_admin(self, status: VideoPublicationStatusEnum | None = None):
         stmt = (
             select(Video)
             .options(
@@ -172,6 +199,12 @@ class VideoRepository:
         result = await self.session.execute(stmt)
         return result.scalars().all()
 
+    async def get_publication_stage(self, id: UUID) -> VideoPublicationStatusEnum | None:
+        result = await self.session.execute(
+            select(Video.publication_status).where(Video.id == id)
+        )
+        return result.scalar_one_or_none()
+
     async def get_unpublished_video(self, id: UUID):
         result = await self.session.execute(
             select(Video)
@@ -181,6 +214,7 @@ class VideoRepository:
                 selectinload(Video.upload_session),
                 selectinload(Video.transcode_task),
                 selectinload(Video.video_transcripts),
+                selectinload(Video.transcoded_upload_session),
             )
             .where(
                 Video.id == id,
@@ -193,12 +227,28 @@ class VideoRepository:
     
         return result.scalar_one_or_none()
 
+
+    async def get_by_id(self, id: UUID):
+        result = await self.session.execute(
+            select(Video)
+            .options(
+                selectinload(Video.category),
+                selectinload(Video.series),
+                selectinload(Video.video_transcripts),
+            )
+            .where(Video.id == id)
+        )
+
+        return result.scalar_one_or_none()
+
     async def get_drafts(self):
         result = await self.session.execute(
             select(Video)
             .options(
                 selectinload(Video.upload_session),
+                selectinload(Video.transcoded_upload_session),
                 selectinload(Video.transcode_task),
+                selectinload(Video.video_transcripts),
             )
             .where(
                 Video.publication_status == VideoPublicationStatusEnum.DRAFT
@@ -208,6 +258,7 @@ class VideoRepository:
         return result.scalars().all()
 
     async def archive_video(self, id: UUID) -> bool:
+        # For an UPDATE statement, SQLAlchemy returns a CursorResult at runtime, which exposes rowcount.
         result = await self.session.execute(
             update(Video)
             .where(
@@ -217,8 +268,11 @@ class VideoRepository:
             .values(publication_status=VideoPublicationStatusEnum.ARCHIVED)
         )
 
-        await self.session.flush()
-        return result.rowcount > 0
+        # await self.session.flush()
+        # return result.rowcount > 0
+
+        archived_video_id = result.scalar_one_or_none()
+        return archived_video_id is not None
 
     async def slug_exists(self, slug: str, exclude_video_id: UUID | None = None) -> bool:
         # Look for a video with the given slug.
@@ -308,5 +362,16 @@ class VideoRepository:
         video.bitrate = bitrate
         video.duration_seconds = duration_seconds
 
+        await self.session.flush()
+        return video
+
+
+    async def save_object_key_for_transcoded_files_upload(self, video_id: UUID):
+        video = await self.get(video_id)
+        
+        if video is None:
+            return None
+        
+        video.object_key = video_id
         await self.session.flush()
         return video

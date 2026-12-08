@@ -3,4 +3,6 @@ export type User = {
     email: string;
     username: string | null;
     role: 'admin' | 'user';
+    created_at: string;
+    updated_at: string;
 }

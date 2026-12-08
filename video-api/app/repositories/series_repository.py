@@ -12,7 +12,7 @@ class SeriesRepository:
 
     async def list(self) -> list[Series]:
         result = await self.session.execute(select(Series))
-        return result.scalars().all()
+        return list(result.scalars().all())
 
     async def get(self, id: uuid.UUID):
         result = await self.session.execute(
@@ -25,7 +25,8 @@ class SeriesRepository:
             select(Series)
             .where(Series.id == id)
             .options(
-                selectinload(Series.videos).load_only(Video.id, Video.title, Video.episode_number)
+                # Load the actual database column thumbnail_object_key, not the @property thumbnail_key
+                selectinload(Series.videos).load_only(Video.id, Video.title, Video.episode_number, Video.thumbnail_object_key)
             )
         )
         return result.scalar_one_or_none()
@@ -39,7 +40,7 @@ class SeriesRepository:
     async def delete(self, series: Series) -> None:
         await self.session.delete(series)
 
-    async def update(self, id:uuid.UUID, name: str) -> Series:
+    async def update(self, id:uuid.UUID, name: str) -> Series | None:
         series = await self.get(id)
 
         if not series:
@@ -48,4 +49,4 @@ class SeriesRepository:
         series.name = name
 
         await self.session.flush()
-
+        return series

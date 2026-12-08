@@ -3,6 +3,7 @@ import uuid
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from app.core.database import AsyncSession
 from app.models import Series
+from app.schemas.series_schema import SeriesDetailOutWithVideo
 from app.repositories.series_repository import SeriesRepository
 from app.repositories.video_repository import VideoRepository
 from app.exceptions.series import SeriesNotFound, SeriesAlreadyExists, VideoAlreadyInTheSeries
@@ -18,13 +19,17 @@ class SeriesService:
         return await self.series_repo.list()
 
 
-    async def get_series_detail(self, id: uuid.UUID) -> Series:
+    async def get_series_detail(self, id: uuid.UUID) -> SeriesDetailOutWithVideo:
         series = await self.series_repo.get_with_videos(id)
 
         if not series:
             raise SeriesNotFound()
 
-        return series
+        # returns thumbnail_object_key from Video model, not the property thumbnail_key
+        # return series
+
+        # to explicitly convert the returned SQLAlchemy model to your response schema
+        return SeriesDetailOutWithVideo.model_validate(series)
 
 
     async def create(self, name: str) -> Series:
@@ -40,11 +45,11 @@ class SeriesService:
         return series
 
 
-    async def update(self, id: uuid.UUID, name: str):
+    async def update(self, id: uuid.UUID, name: str | None = None) -> Series | None:
         series = await self.series_repo.get(id)
 
         if not series:
-            raise SeriesNotFound
+            raise SeriesNotFound()
 
         if name is not None:
             series.name = name
@@ -88,7 +93,7 @@ class SeriesService:
             await self.session.rollback()
             raise
 
-    async def add_video_to_series(self, series_id: uuid.UUID, video_id: uuid.UUID, episode_number: int):
+    async def add_video_to_series(self, series_id: uuid.UUID, video_id: uuid.UUID, episode_number: int | None = None):
         series = await self.series_repo.get(series_id)
 
         if not series:

@@ -37,6 +37,7 @@ class SeriesAssociatedVideoOut(BaseModel):
     id: uuid.UUID
     title: str | None = None
     episode_number: int | None = None
+    thumbnail_key: str | None = None    # Pydantic's from_attributes=True reads Python properties as well as mapped attributes.
 
 
 class SeriesDetailOutWithVideo(SeriesBase):

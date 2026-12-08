@@ -1,7 +1,7 @@
-type Video = {
+type CategoryVideo = {
     id: string;
     title: string;
-    thumbnail_object_key: string;
+    thumbnail_key: string;
 }
 
 export type Category = {
@@ -9,6 +9,10 @@ export type Category = {
     name: string;
     created_at: string;
     updated_at: string;
-    r2_category_image_key: string | null;
-    videos: Video[];
+    r2_category_image_key?: string | null;
+    videos: CategoryVideo[];
+}
+
+export type CategoryDetail = Category & {
+    videos: CategoryVideo[];
 }

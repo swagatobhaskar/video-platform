@@ -13,10 +13,10 @@ class CategoryRepository:
 
     async def list(self) -> list[Category]:
         result = await self.session.execute(select(Category))
-        return result.scalars().all()
+        return list(result.scalars().all())
 
 
-    async def get(self, id: uuid.UUID) -> Category:
+    async def get(self, id: uuid.UUID) -> Category | None:
         result = await self.session.execute(
             select(Category).where(Category.id == id)
         )
@@ -28,7 +28,7 @@ class CategoryRepository:
             select(Category)
             .where(Category.id == id)
             .options(
-                selectinload(Category.videos).load_only(Video.id, Video.title)
+                selectinload(Category.videos).load_only(Video.id, Video.title, Video.thumbnail_object_key)
             )
         )
 

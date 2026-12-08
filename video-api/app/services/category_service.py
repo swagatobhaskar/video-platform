@@ -91,6 +91,7 @@ class CategoryService:
                 {
                     "id": video.id,
                     "title": video.title,
+                    "thumbnail_key": video.thumbnail_key,
                 }
                 for video in category.videos
             ],

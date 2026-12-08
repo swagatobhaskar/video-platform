@@ -4,22 +4,22 @@ from datetime import datetime, timezone
 import enum
 
 from sqlalchemy import (
-    String, DateTime, func, Text, Enum, ForeignKey, Boolean,
+    select, String, DateTime, func, Text, Enum, ForeignKey, Boolean,
     Integer, Float, UniqueConstraint, BigInteger
 )
 from sqlalchemy.dialects.postgresql import UUID, JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, column_property
 
 from .base import Base
 
 from typing import TYPE_CHECKING
 
-from .upload import UploadSessionStatusEnum
+from .upload import UploadSessionStatusEnum, TranscodedUploadSession
 from .processing import TranscodeTask, VideoEvent, VideoProcessingStatusEnum
 
 # TYPE_CHECKING imports are ignored at runtime, so they don't create circular imports
 if TYPE_CHECKING:
-    from .upload import UploadSession, UploadSessionStatusEnum
+    from .upload import UploadSession, UploadSessionStatusEnum, TranscodedUploadSession
     from .processing import TranscodeTask, VideoEvent
 
 from app.core.config import get_settings
@@ -80,6 +80,14 @@ class Series(Base):
     # With passive_delete=True, SQLAlchemy does not load or update the child rows
     # The DB handles it internally because of the foreign key.
 
+    # use correlated subquery to get the count of videos in the series
+    # videos_count = column_property(
+    #     select(func.count(Video.id))
+    #     .where(Video.series_id == id)
+    #     .correlate_except(Video)
+    #     .scalar_subquery()
+    # )
+
     def __repr__(self) -> str:
         return f"<Series(id={self.id}, name='{self.name}')>"
 
@@ -113,11 +121,11 @@ class Video(Base):
 
     # Many videos -> one category
     category_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"), nullable=True)
-    category: Mapped["Category"] = relationship("Category", back_populates="videos")
+    category: Mapped["Category | None"] = relationship("Category", back_populates="videos")
     
     # Many videos -> one series
     series_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("series.id", ondelete="SET NULL"), nullable=True)
-    series: Mapped["Series"] = relationship("Series", back_populates="videos")
+    series: Mapped["Series | None"] = relationship("Series", back_populates="videos")
     episode_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     # Using lazy="selectin" avoids calling .selectinload() in SQLAlchemy queries
@@ -127,14 +135,22 @@ class Video(Base):
     upload_session: Mapped["UploadSession"] = relationship("UploadSession", back_populates="video", uselist=False, cascade="all, delete-orphan")
     transcode_task: Mapped["TranscodeTask"] = relationship("TranscodeTask", back_populates="video", uselist=False, cascade="all, delete-orphan")
 
+    # Added: transcoded-files upload flow. Separate attribute, separate relationship --
+    # a Video can have both an UploadSession (raw file) and a TranscodedUploadSession
+    # (transcoded outputs) at once, which is exactly what your two FK columns
+    # (upload_sessions.video_id, transcoded_upload_sessions.video_id) already allow.
+    transcoded_upload_session: Mapped["TranscodedUploadSession"] = relationship(
+        "TranscodedUploadSession", back_populates="video", uselist=False, cascade="all, delete-orphan"
+    )
+
     # SEO Fields
     seo_tags: Mapped[List[str]] = mapped_column(JSONB, nullable=True, default=list)
-    focus_keyword: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    focus_keywords: Mapped[List[str]] = mapped_column(JSONB, nullable=True, default=list)
     secondary_keywords: Mapped[List[str]] = mapped_column(JSONB, nullable=True, default=list)
-    seo_summary_en: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    seo_summary_en: Mapped[str | None] = mapped_column(Text, nullable=True)
     keywords: Mapped[List[str]] = mapped_column(JSONB, nullable=True, default=list)
     meta_title: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    meta_description: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    meta_description: Mapped[str | None] = mapped_column(Text, nullable=True)
     thumbnail_alt_text: Mapped[str | None] = mapped_column(String(255), nullable=True)
     search_intent: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
@@ -193,7 +209,7 @@ class Video(Base):
     @property
     def thumbnail_key(self) -> str | None:
         if self.thumbnail_object_key:
-            return f"{settings.thumbnails_bucket_dev_url}/{self.thumbnail_object_key}.webp" # extension might be removable
+            return f"{settings.thumbnails_bucket_dev_url}/{self.thumbnail_object_key}"
         else:
             return None
 
@@ -266,4 +282,4 @@ class VideoTranscript(Base):
     )
 
     def __repr__(self) -> str:
-        return f"<VideoTranscript(id={self.id}, video_id={self.video_id}, language={self.language})"
+        return f"<VideoTranscript(id={self.id}, video_id={self.video_id}, language={self.language_code})>"
