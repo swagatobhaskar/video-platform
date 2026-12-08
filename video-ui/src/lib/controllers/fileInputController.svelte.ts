@@ -38,7 +38,7 @@ export function fileInputController({uploadFileType}: FileInputPreference) {
         e.preventDefault();
         state.dragCounter ++;
         state.isDragging = true;
-        console.log("on drag enter");
+        // console.log("on drag enter");
     }
 
     const handleDragLeave = (e: DragEvent) => {
@@ -51,12 +51,12 @@ export function fileInputController({uploadFileType}: FileInputPreference) {
             state.isDragging = false;
         }
         
-        console.log("on drag leave");
+        // console.log("on drag leave");
     }
 
     const handleDragOver = (e: DragEvent) => {
         e.preventDefault();
-        console.log("on drag over");
+        // console.log("on drag over");
     }
 
     const handleDrop = (e: DragEvent) => {
@@ -255,7 +255,7 @@ export function fileInputController({uploadFileType}: FileInputPreference) {
 
         state.selectedDirFiles = files;
 
-        console.log("Transcoded files:", files);
+        // console.log("Transcoded files:", files);
     };
 
     const handleProcessFile = async (file?: File) => {
@@ -271,25 +271,25 @@ export function fileInputController({uploadFileType}: FileInputPreference) {
 
         state.selectedFile = file;
         
-        console.log(file);
+        // console.log(file);
 
         if (uploadFileType === "video") {
             try {
                 state.videoMetadata = await getVideoMetadata(file);
-                console.log(state.videoMetadata);
+                // console.log(state.videoMetadata);
             } catch (err) {
-                console.error(err);
-                state.error = "Could not read video metadata";
+                // console.error(err);
+                state.error = `Could not read video metadata: ${err}`;
             }
         }
 
         if (uploadFileType === "image") {
             try {
                 state.thumbnailMetadata = await getThumbnailMetadata(file);
-                console.log(state.thumbnailMetadata);
+                // console.log(state.thumbnailMetadata);
             } catch (err) {
-                console.error(err);
-                state.error = "Could not read thumbnail metadata";
+                // console.error(err);
+                state.error = `Could not read thumbnail metadata: ${err}`;
             }
         }
     }
