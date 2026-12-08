@@ -102,6 +102,16 @@ class VideoService:
             # logger.exception("Database Error. Video publish failed!")
             raise
 
+        # Fetch a fresh instance with relationships loaded
+
+        # Another important improvement: Set expire_on_commit=False
+        # This prevents SQLAlchemy from automatically expiring ORM attributes after a commit.
+        # It is generally a useful configuration for FastAPI applications using SQLAlchemy's async ORM.
+        video = await self.video_repository.get_by_id(video_id)
+
+        if not video:
+            raise VideoNotFound()
+
         return video
         # A bare `raise` is correct. What does bare raise mean?
         #
@@ -148,7 +158,7 @@ class VideoService:
 
         # Delete storage objects only after DB deletion succeeds.
         if object_key:
-            self.storage.delete_video(object_key)
+            self.storage.delete_video(str(object_key))
 
         if thumbnail_key:
             image_storage = ImageStorage()
@@ -414,7 +424,7 @@ class VideoService:
             Also, upload session info: upload_session_id, upload_status, uploaded_files_count, total_files.
         """
         
-        video: Video = await self.video_repository.get_with_category_series_transcript_upload_session(video_id)
+        video = await self.video_repository.get_with_category_series_transcript_upload_session(video_id)
                 
         if not video:
             raise VideoNotFound()
