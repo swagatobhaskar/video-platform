@@ -11,9 +11,6 @@ services:
   # Database
   # ============================================================
   database:
-    # Bind to VPC
-    ports:
-      - "${VPC_IP}:5432:5432"
     restart: unless-stopped
 
   # ============================================================
@@ -30,9 +27,11 @@ services:
   # Alembic Migration Job
   # ============================================================
   migrate:
-    build:
-      context: ./video-api
+    # image: ghcr.io/YOUR_USER/video-api:${IMAGE_TAG:-latest}
+    pull_policy: always
     working_dir: /app
+    # build:  # removed build: from migrate, so it never builds anything.
+    #   context: ./video-api
     environment:
       DATABASE_URL: ${DATABASE_URL}
     command: [ "alembic", "upgrade", "head" ]
@@ -44,10 +43,11 @@ services:
   # Backend - Production
   # ============================================================
   backend:
+    pull_policy: always
     command:
       [
         "gunicorn", "-k", "uvicorn.workers.UvicornWorker", "app.main:app",
-        "--bind", "0.0.0.0:8000", "--workers", "4"
+        "--bind", "0.0.0.0:8000", "--workers", "2"
       ]
     depends_on:
       # If you require migrations to finish before the backend starts, Compose can express that:
@@ -103,6 +103,7 @@ services:
   # Frontend - Production
   # ============================================================
   frontend:
+    pull_policy: always
     restart: unless-stopped
 
   # ============================================================

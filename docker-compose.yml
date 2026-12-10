@@ -72,6 +72,7 @@ services:
     # See if the redis container is working: docker exec -it redis redis-cli ping  <-- redis is the container name. You should get a PONG response.
 
   backend:
+    # image: ghcr.io/YOUR_USER/video-api:${IMAGE_TAG:-latest}
     build:
       context: ./video-api
     # container_name: api
