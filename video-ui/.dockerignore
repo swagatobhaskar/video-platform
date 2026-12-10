@@ -6,7 +6,9 @@ yarn-error.log*
 pnpm-debug.log*
 
 # Build outputs
+.svelte-kit
 .svelte-kit/
+build
 build/
 dist/
 .vercel/
@@ -37,6 +39,7 @@ playwright-report/
 test-results/
 
 # Git
+.git
 .git/
 .gitignore
 

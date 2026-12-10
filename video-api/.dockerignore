@@ -9,6 +9,7 @@ __pycache__/
 *$py.class
 *.so
 .Python
+.env.*
 env/
 venv/
 ENV/
@@ -30,6 +31,8 @@ wheels/
 MANIFEST
 pip-log.txt
 pip-delete-this-directory.txt
+
+*.pyc
 
 # Virtual environments
 .venv

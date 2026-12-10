@@ -1,0 +1,73 @@
+name: Build and push images
+
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:  # Allows you to manually trigger the workflow from GitHub's Actions tab.
+
+permissions:
+    contents: read  # Allows the workflow to read your repository contents (e.g., source code).
+    packages: write   # Allows the workflow to publish Docker images to GitHub Packages / GHCR.
+    # The workflow uses GitHub's automatically generated GITHUB_TOKEN, so you don't need to create a personal access token.
+
+env:
+    REGISTRY: ghcr.io   # Specifies GitHub Container Registry as the Docker image registry.
+    OWNER: ${{ github.repository_owner }}   # This is a GitHub Actions context variable. It automatically gets the owner of the repository.
+
+jobs:
+    build:  # The name of this particular job.
+        runs-on: ubuntu-latest  # Runs the job on a GitHub-hosted temporary Ubuntu virtual machine.
+        strategy:
+          # By default, when one matrix execution fails, GitHub can cancel the other running executions.
+          # With `fail-fast: false`, If the API build fails, GitHub won't automatically cancel the UI build.
+            fail-fast: false
+            matrix:   # A matrix strategy allows you to run the same job multiple times with different configurations.
+                include:  # Here, you have two configurations. GitHub creates two separate executions of the build job.
+                  - name: video-api
+                    context: ./video-api
+                  - name: video-ui
+                    context: ./video-ui
+
+        steps:
+          - uses: actions/checkout@v4   # needs to read your repository. This action downloads your repository's source code into the GitHub Actions runner.
+          - uses: docker/setup-buildx-action@v3  # advanced Docker build tool. It supports features such as: Multi-platform builds, Build caching, Advanced build configurations, More efficient image building.
+          - uses: docker/login-action@v3  # Before pushing Docker images, you need to authenticate with the registry.
+            with:
+              registry: ${{ env.REGISTRY }}
+              username: ${{ github.actor }}   # github.actor is the GitHub username that triggered the workflow.
+              password: ${{ secrets.GITHUB_TOKEN }}   # GitHub automatically generates this token for the workflow.
+
+            
+          - id: meta  # id: meta gives this step an identifier so that subsequent steps can access its outputs.
+            uses: docker/metadata-action@v5   # This action generates Docker image tags and labels automatically.
+            with:
+              images: ${{ env.REGISTRY }}/${{ env.OWNER }}/${{ matrix.name }} # The image name depends on the current matrix execution.
+              # You have configured two types of tags.
+              # Tag 1 (type=raw,..)- This is intended to generate the latest tag when building the default branch.
+              # Tag 2 (type=sha,..)- This generates a tag based on the Git commit SHA.
+              tags:  |
+                type=raw,value=latest,enable={{is_default_branch}}
+                type=sha,format=short
+
+          - uses: docker/build-push-action@v6   # This is the main step that builds and pushes your Docker images.
+            with:
+              # Specifies the directory containing the Docker build context. For video-api: ./video-api, for video-ui: ./video-ui.
+              # Docker looks for the Dockerfile in the specified context by default.
+              context: ${{ matrix.context }}
+              # Specifies the target architecture for the Docker image. Here, you are building images for: Linux + AMD64 architecture.
+              platforms: linux/amd64
+              # This tells Docker to push the resulting image to the registry. If it were- push: false, The image would be built but not pushed to GHCR.  
+              push: true
+              # Uses the tags generated in the previous metadata step.
+              tags: ${{ steps.meta.outputs.tags }}
+              # Adds metadata labels to your Docker image. Can contain information such as: Source repository, Commit SHA, version, build information.
+              labels: ${{ steps.meta.outputs.labels }}
+              # Tells Docker to restore build cache from GitHub Actions cache storage. e.g., video-api → cache scope: video-api
+              # On subsequent pushes, Docker can reuse previously cached layers instead of rebuilding everything from scratch.
+              cache-from: type=gha,scope=${{ matrix.name }}
+              # Saves the newly generated build cache to GitHub Actions cache storage.
+              # type=gha: Uses GitHub Actions cache backend.
+              # mode=max: Exports intermediate build layers, not just the final image layers.
+              # scope: Keeps API and UI caches separate.
+              # Separating cache scopes is important because otherwise different matrix builds could overwrite each other's cache entries.
+              cache-to: type=gha,mode=max,scope=${{ matrix.name }}
