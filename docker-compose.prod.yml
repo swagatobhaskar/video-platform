@@ -27,7 +27,7 @@ services:
   # Alembic Migration Job
   # ============================================================
   migrate:
-    # image: ghcr.io/YOUR_USER/video-api:${IMAGE_TAG:-latest}
+    image: ghcr.io/swagatobhaskar/video-api:${IMAGE_TAG:-latest}
     pull_policy: always
     working_dir: /app
     # build:  # removed build: from migrate, so it never builds anything.
@@ -47,7 +47,7 @@ services:
     command:
       [
         "gunicorn", "-k", "uvicorn.workers.UvicornWorker", "app.main:app",
-        "--bind", "0.0.0.0:8000", "--workers", "2"
+        "--bind", "0.0.0.0:8000", "--workers", "1"
       ]
     depends_on:
       # If you require migrations to finish before the backend starts, Compose can express that:
