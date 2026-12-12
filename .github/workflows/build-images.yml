@@ -71,3 +71,42 @@ jobs:
               # scope: Keeps API and UI caches separate.
               # Separating cache scopes is important because otherwise different matrix builds could overwrite each other's cache entries.
               cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+    deploy:
+      needs: build  # only runs if BOTH images built and pushed successfully
+      runs-on: ubuntu-latest
+      concurrency:
+        group: deploy-droplet
+        cancel-in-progress: false # never kill a deploy halfway though
+
+      steps:
+        - uses: actions/checkout@v4
+
+        # Keep compose files, Makefile and nginx config on the droplet in sync with the repo.
+        # (.env stays on the droplet and is never touched.)
+        - name: Copy deployment files
+          uses: appleboy/scp-action@v0.1.7
+          with:
+            host: ${{ secrets.DROPLET_HOST }}
+            username: ${{ secrets.DROPLET_USER }}
+            key: ${{ secrets.DROPLET_SSH_KEY }}
+            source: "docker-compose.yml,docker-compose.prod.yml,Makefile,nginx/nginx.conf"
+            target: /var/www/videocms
+
+        - name: Pull images and restart
+          uses: appleboy/ssh-action@v1.2.0
+          env:
+            GHCR_USER: ${{ github.actor }}
+            GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          with:
+            host: ${{ secrets.DROPLET_HOST }}
+            username: ${{ secrets.DROPLET_USER }}
+            key: ${{ secrets.DROPLET_SSH_KEY }}
+            envs: GHCR_USER,GHCR_TOKEN
+            script_stop: true
+            script: |
+              cd /var/www/videocms
+              echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+              make deploy
+            
+             # docker logout ghcr.io # Either make the packages public, or log in once with a read:packages PAT and drop the logout line.
