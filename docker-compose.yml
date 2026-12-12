@@ -7,7 +7,7 @@ x-backend-env: &backend-env
   POSTGRES_HOST: ${POSTGRES_HOST}
   POSTGRES_PORT: ${POSTGRES_PORT}
 
-  REDIS_URL: ${REDIS_URL}
+  # REDIS_URL: ${REDIS_URL}
   SECRET_KEY: ${SECRET_KEY}
   ENV: ${ENV}
   DEBUG: ${DEBUG}
@@ -72,7 +72,7 @@ services:
     # See if the redis container is working: docker exec -it redis redis-cli ping  <-- redis is the container name. You should get a PONG response.
 
   backend:
-    image: ghcr.io/swagatobhaskar /video-api:${IMAGE_TAG:-latest}
+    image: ghcr.io/swagatobhaskar/video-api:${IMAGE_TAG:-latest}
     build:
       context: ./video-api
     # container_name: api
