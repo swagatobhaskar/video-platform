@@ -89,28 +89,33 @@ test:
 	$(COMPOSE) $(DEV_FILES) exec backend pytest
 
 # ==========================================
-# Production
+# Production (run on the droplet; images are built by GitHub Actions)
 # ==========================================
-.PHONY: prod-build
-prod-build:
-	$(COMPOSE) $(PROD_FILES) build
+.PHONY: prod-pull prod-up deploy prod-down prod-migrate prod-logs prod-ps
+prod-pull:
+	$(COMPOSE) $(PROD_FILES) pull
 
-.PHONY: prod-up
 prod-up:
-	$(COMPOSE) $(PROD_FILES) up -d
+	$(COMPOSE) $(PROD_FILES) up -d --no-build --remove-orphans
 
-.PHONY: prod-down
+# Pull new images and restart what changed
+deploy: prod-pull prod-up
+	# nginx.conf is a bind-mounted file; a replaced file needs a recreate to be seen
+	$(COMPOSE) $(PROD_FILES) up -d --no-build --no-deps --force-recreate nginx
+	$(COMPOSE) $(PROD_FILES) ps
+	docker image prune -f
+
 prod-down:
 	$(COMPOSE) $(PROD_FILES) down
 
-.PHONY: prod-migrate
 prod-migrate:
 	$(COMPOSE) $(PROD_FILES) run --rm migrate
 
-.PHONY: prod-logs
 prod-logs:
 	$(COMPOSE) $(PROD_FILES) logs -f
 
+prod-ps:
+	$(COMPOSE) $(PROD_FILES) ps
 
 # ======================================
 # Help
