@@ -30,10 +30,10 @@ services:
     image: ghcr.io/swagatobhaskar/video-api:${IMAGE_TAG:-latest}
     pull_policy: always
     working_dir: /app
-    # build:  # removed build: from migrate, so it never builds anything.
-    #   context: ./video-api
-    environment:
-      DATABASE_URL: ${DATABASE_URL}
+    # environment:
+    #   DATABASE_URL: ${DATABASE_URL}
+    env_file:
+      - ./.env
     command: [ "alembic", "upgrade", "head" ]
     depends_on:
       database:
