@@ -93,7 +93,12 @@ test:
 # ==========================================
 .PHONY: prod-pull prod-up deploy prod-down prod-migrate prod-logs prod-ps
 prod-pull:
-	$(COMPOSE) $(PROD_FILES) pull
+# Docker keeps layers it has already downloaded, so a retry only fetches what's missing.
+# COMPOSE_PARALLEL_LIMIT=1 pulls one image at a time. That's easier on both memory and the connection.
+	@for i in 1 2 3 4; do \
+	  COMPOSE_PARALLEL_LIMIT=1 $(COMPOSE) $(PROD_FILES) pull && exit 0; \
+	  echo "pull failed (attempt $$i/4), retrying in 15s..."; sleep 15; \
+	done; exit 1
 
 prod-up:
 	$(COMPOSE) $(PROD_FILES) up -d --no-build --remove-orphans
