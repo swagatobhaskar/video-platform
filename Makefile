@@ -4,7 +4,7 @@
 COMPOSE = docker compose
 DEV_FILES = --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml
 
-PROD_FILES = -f docker-compose.yml -f docker-compose.prod.yml
+PROD_FILES = --env-file ./.env -f docker-compose.yml -f docker-compose.prod.yml
 
 # ==========================================
 # Development
