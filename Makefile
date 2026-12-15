@@ -100,6 +100,9 @@ prod-pull:
 	  echo "pull failed (attempt $$i/4), retrying in 15s..."; sleep 15; \
 	done; exit 1
 
+# For local testing: docker compose --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.prod.yml up
+# or if `env_file:` is added in the compose, place the env file at that location and don't use --env-file locally.
+# In that case, simply use: docker compose -f docker-compose.yml -f docker-compose.prod.yml up
 prod-up:
 	$(COMPOSE) $(PROD_FILES) up -d --no-build --remove-orphans
 
