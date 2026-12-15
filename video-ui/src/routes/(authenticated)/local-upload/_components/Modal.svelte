@@ -45,4 +45,12 @@
         width: 50vw;
         height: 60vh;
     }
+
+    /* Mobile screens */
+    @media (max-width: 640px) {
+        .modal {
+            width: 90vw;
+            height: 80vh;
+        }
+    }
 </style>

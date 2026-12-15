@@ -179,11 +179,11 @@
     {handlePick}
 />
 
-<div class="w-5/6 mx-auto h-100vh"> 
+<div class="w-full lg:w-5/6 mx-auto h-100vh"> 
     <!-- Form Area -->
     <!-- {#if uploader.state.status === "completed"} -->
     {#if showDetails}
-        <section class="flex flex-row justify-evenly">
+        <section class="flex flex-col lg:flex-row justify-evenly">
             <!--
             wrapper recreates the component when the ID changes, so reading the prop once is intentional.
             Svelte may warn about referencing props locally; that’s fine here -->
@@ -191,7 +191,7 @@
                 <FormComponent videoId={data.videoId} initialData={data.formData} />
             {/key}
 
-            <div class="h-screen w-1/3 flex flex-col justify-evenly">
+            <div class="h-screen w-full p-2 lg:w-1/3 flex flex-col justify-evenly">
                 {#if data.video?.thumbnail_object_key}
                     <div class="h-80 p-1 overflow-hidden rounded-lg bg-gray-100">
                         <img

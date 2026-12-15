@@ -228,10 +228,10 @@
 <svelte:window onfocus={checkReadiness} />
 
 
-<div class="mx-auto w-full max-w-5xl px-6 py-8 lg:px-10">
+<div class="mx-auto w-full max-w-5xl p-2 lg:py-8 lg:px-10">
 
     <!-- Header / Publication Status -->
-    <div class="mb-7 flex flex-wrap items-center justify-between gap-4">
+    <div class="mb-4 lg:mb-7 flex flex-wrap items-center justify-between gap-2 lg:gap-4">
 
         <div class="flex items-center gap-3">
             {#if isDraft}
@@ -281,17 +281,17 @@
     {/if}
 
     <!-- Main Form Container -->
-    <div class="overflow-hidden rounded-lg border border-gray-200 bg-white">
+    <div class="w-full overflow-hidden rounded-lg border border-gray-200 bg-white">
 
         <!-- Navigation Tabs -->
-        <div class="border-b border-gray-200 px-6">
-            <div class="flex gap-8">
+        <div class="border-b border-gray-200 px-4 sm:px-6">
+            <div class="flex gap-0 sm:gap-8">
 
                 <button
                     type="button"
                     onclick={() => activeTab = "video"}
                     aria-current={activeTab === "video" ? "page" : undefined}
-                    class={`border-b-2 py-4 text-sm font-medium transition-colors ${
+                    class={`flex-1 sm:flex-none text-center border-b-2 py-3 md:py-4 text-sm font-medium transition-colors ${
                         activeTab === "video"
                             ? "border-blue-600 text-blue-700"
                             : "border-transparent text-gray-500 hover:text-gray-800"
@@ -304,7 +304,7 @@
                     type="button"
                     onclick={() => activeTab = "seo"}
                     aria-current={activeTab === "seo" ? "page" : undefined}
-                    class={`border-b-2 py-4 text-sm font-medium transition-colors ${
+                    class={`flex-1 sm:flex-none text-center border-b-2 py-3 md:py-4 text-sm font-medium transition-colors ${
                         activeTab === "seo"
                             ? "border-blue-600 text-blue-700"
                             : "border-transparent text-gray-500 hover:text-gray-800"
