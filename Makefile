@@ -1,10 +1,15 @@
 # ==========================================
 # Configuration
 # ==========================================
+DOMAIN ?= itcreators.in
+EMAIL  ?= bhaskarswagato@gmail.com
+
 COMPOSE = docker compose
 DEV_FILES = --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml
 
 PROD_FILES = --env-file ./.env -f docker-compose.yml -f docker-compose.prod.yml
+
+CERTBOT = $(COMPOSE) $(PROD_FILES) run --rm --entrypoint certbot certbot
 
 # ==========================================
 # Development
@@ -100,6 +105,9 @@ prod-pull:
 	  echo "pull failed (attempt $$i/4), retrying in 15s..."; sleep 15; \
 	done; exit 1
 
+# For local testing: docker compose --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.prod.yml up
+# or if `env_file:` is added in the compose, place the env file at that location and don't use --env-file locally.
+# In that case, simply use: docker compose -f docker-compose.yml -f docker-compose.prod.yml up
 prod-up:
 	$(COMPOSE) $(PROD_FILES) up -d --no-build --remove-orphans
 
@@ -121,6 +129,19 @@ prod-logs:
 
 prod-ps:
 	$(COMPOSE) $(PROD_FILES) ps
+
+# ======================================
+# Certbot
+# ======================================
+.PHONY: prod-cert-test prod-cert prod-reload
+prod-cert-test:
+	$(CERTBOT) certonly --webroot -w /var/www/certbot -d $(DOMAIN) --email $(EMAIL) --agree-tos --no-eff-email --dry-run
+
+prod-cert:
+	$(CERTBOT) certonly --webroot -w /var/www/certbot -d $(DOMAIN) --email $(EMAIL) --agree-tos --no-eff-email
+
+prod-reload:
+	$(COMPOSE) $(PROD_FILES) exec nginx nginx -s reload
 
 # ======================================
 # Help

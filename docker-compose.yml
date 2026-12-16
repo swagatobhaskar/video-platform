@@ -72,7 +72,7 @@ services:
     # See if the redis container is working: docker exec -it redis redis-cli ping  <-- redis is the container name. You should get a PONG response.
 
   backend:
-    image: ghcr.io/swagatobhaskar/video-api:${IMAGE_TAG:-latest}
+    # image: ghcr.io/swagatobhaskar/video-api:${IMAGE_TAG:-latest}
     build:
       context: ./video-api
     # container_name: api
@@ -177,7 +177,7 @@ services:
   #   restart: unless-stopped
 
   frontend:
-    image: ghcr.io/swagatobhaskar/video-ui:${IMAGE_TAG:-latest}
+    # image: ghcr.io/swagatobhaskar/video-ui:${IMAGE_TAG:-latest}
     build:
       context: ./video-ui
       dockerfile: Dockerfile
@@ -201,11 +201,8 @@ services:
     # container_name: nginx
     ports:
       - "80:80"
-      # - "443:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      # - ./certbot/conf:/etc/letsencrypt
-      # - ./certbot/www:/var/www/certbot
     depends_on:
       backend:
         condition: service_healthy
@@ -214,15 +211,6 @@ services:
       # flower:
       #   condition: service_started
     restart: unless-stopped
-
-  # certbot:
-  #   image: certbot/certbot
-  #   container_name: certbot
-  #   volumes:
-  #     - ./certbot/conf:/etc/letsencrypt
-  #     - ./certbot/www:/var/www/certbot
-  #   entrypoint: "/bin/sh -c 'trap exit TERM; while :; do sleep 12h & wait $${!}; certbot renew; done;'"
-  #   restart: unless-stopped
 
 volumes:
   pg_data:

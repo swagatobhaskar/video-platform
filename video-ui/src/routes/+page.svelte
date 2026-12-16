@@ -18,7 +18,7 @@
     </div>
 </section> -->
 
-<section id="video-list" class="p-10 grid grid-cols-5 gap-8">
+<section id="video-list" class="p-4 md:p-10 grid grid-cols-1 md:grid-cols-5 gap-4 md:gap-8">
     {#each data.videos as video (video.id)}
         <VideoCard video={video} />
     {/each}

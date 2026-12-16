@@ -94,6 +94,8 @@ services:
   # Nginx - Development
   # ============================================================
   nginx:
+    volumes:
+      - ./nginx/dev:/etc/nginx/conf.d:ro
     ports:
       - "80:80"
 

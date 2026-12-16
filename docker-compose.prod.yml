@@ -43,7 +43,10 @@ services:
   # Backend - Production
   # ============================================================
   backend:
+    image: ghcr.io/swagatobhaskar/video-api:${IMAGE_TAG:-latest}
     pull_policy: always
+    environment:
+      FORWARDED_ALLOW_IPS: "*"
     command:
       [
         "gunicorn", "-k", "uvicorn.workers.UvicornWorker", "app.main:app",
@@ -103,6 +106,9 @@ services:
   # Frontend - Production
   # ============================================================
   frontend:
+    image: ghcr.io/swagatobhaskar/video-ui:${IMAGE_TAG:-latest}
+    # environment:
+    #   ORIGIN: https://itcreators.in
     pull_policy: always
     restart: unless-stopped
 
@@ -113,5 +119,25 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
-      # - "443:443"
-    
+      - "443:443"
+    volumes:
+      - ./nginx/prod/:/etc/nginx/conf.d:ro
+      - certbot-www:/var/www/certbot:ro
+      - certbot-conf:/etc/letsencrypt:ro
+    # Make nginx reload periodically so that nginx picks up the newer cert
+    command: >
+      /bin/sh -c 'while :; do sleep 6h & wait $${!}; nginx -s reload; done & exec nginx -g "daemon off;"'
+
+  certbot:
+    image: certbot/certbot
+    container_name: certbot
+    volumes:
+      - certbot-www:/var/www/certbot
+      - certbot-conf:/etc/letsencrypt
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do sleep 12h & wait $${!}; certbot renew; done;'"
+    restart: unless-stopped
+
+volumes:
+  certbot-www:
+  certbot-conf:
+  
