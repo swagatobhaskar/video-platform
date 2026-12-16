@@ -201,11 +201,8 @@ services:
     # container_name: nginx
     ports:
       - "80:80"
-      # - "443:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      # - ./certbot/conf:/etc/letsencrypt
-      # - ./certbot/www:/var/www/certbot
     depends_on:
       backend:
         condition: service_healthy
@@ -214,15 +211,6 @@ services:
       # flower:
       #   condition: service_started
     restart: unless-stopped
-
-  # certbot:
-  #   image: certbot/certbot
-  #   container_name: certbot
-  #   volumes:
-  #     - ./certbot/conf:/etc/letsencrypt
-  #     - ./certbot/www:/var/www/certbot
-  #   entrypoint: "/bin/sh -c 'trap exit TERM; while :; do sleep 12h & wait $${!}; certbot renew; done;'"
-  #   restart: unless-stopped
 
 volumes:
   pg_data:

@@ -1,10 +1,15 @@
 # ==========================================
 # Configuration
 # ==========================================
+DOMAIN ?= itcreators.in
+EMAIL  ?= bhaskarswagato@gmail.com
+
 COMPOSE = docker compose
 DEV_FILES = --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml
 
 PROD_FILES = --env-file ./.env -f docker-compose.yml -f docker-compose.prod.yml
+
+CERTBOT = $(COMPOSE) $(PROD_FILES) run --rm --entrypoint certbot certbot
 
 # ==========================================
 # Development
@@ -124,6 +129,19 @@ prod-logs:
 
 prod-ps:
 	$(COMPOSE) $(PROD_FILES) ps
+
+# ======================================
+# Certbot
+# ======================================
+.PHONY: prod-cert-test prod-cert prod-reload
+prod-cert-test:
+	$(CERTBOT) certonly --webroot -w /var/www/certbot -d $(DOMAIN) --email $(EMAIL) --agree-tos --no-eff-email --dry-run
+
+prod-cert:
+	$(CERTBOT) certonly --webroot -w /var/www/certbot -d $(DOMAIN) --email $(EMAIL) --agree-tos --no-eff-email
+
+prod-reload:
+	$(COMPOSE) $(PROD_FILES) exec nginx nginx -s reload
 
 # ======================================
 # Help
