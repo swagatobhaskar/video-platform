@@ -11,6 +11,9 @@ PROD_FILES = --env-file ./.env -f docker-compose.yml -f docker-compose.prod.yml
 
 CERTBOT = $(COMPOSE) $(PROD_FILES) run --rm --entrypoint certbot certbot
 
+CERT_ARGS = certonly --webroot -w /var/www/certbot --cert-name $(DOMAIN) --expand \
+			-d $(DOMAIN) -d $(WWW) --email $(EMAIL) --agree-tos --no-eff-email
+
 # ==========================================
 # Development
 # ==========================================
@@ -135,10 +138,10 @@ prod-ps:
 # ======================================
 .PHONY: prod-cert-test prod-cert prod-reload
 prod-cert-test:
-	$(CERTBOT) certonly --webroot -w /var/www/certbot -d $(DOMAIN) --email $(EMAIL) --agree-tos --no-eff-email --dry-run
+	$(CERTBOT) $(CERT_ARGS) --dry-run
 
 prod-cert:
-	$(CERTBOT) certonly --webroot -w /var/www/certbot -d $(DOMAIN) --email $(EMAIL) --agree-tos --no-eff-email
+	$(CERTBOT) $(CERT_ARGS)
 
 prod-reload:
 	$(COMPOSE) $(PROD_FILES) exec nginx nginx -s reload
