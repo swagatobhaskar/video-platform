@@ -107,8 +107,8 @@ services:
   # ============================================================
   frontend:
     image: ghcr.io/swagatobhaskar/video-ui:${IMAGE_TAG:-latest}
-    # environment:
-    #   ORIGIN: https://itcreators.in
+    environment:
+      ORIGIN: https://itcreators.in
     pull_policy: always
     restart: unless-stopped
 
