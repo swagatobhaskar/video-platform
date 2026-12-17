@@ -62,7 +62,7 @@
     	publishReadinessError = null;
 		
 		try {
-			const res = await fetch(`http://localhost:8000/api/video/${videoId}/publish-readiness`);
+			const res = await fetch(`/api/video/${videoId}/publish-readiness`);  // was http://localhost:8000/api/video/${videoId}/publish-readiness
 			if (!res.ok) throw new Error("Failed to fetch publish readiness status!")
 			publishReadiness = await res.json();
 			// console.log(publishReadiness);
