@@ -1,5 +1,7 @@
+import structlog
 from typing import Annotated
 from fastapi import FastAPI, Depends, status
+from fastapi import Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
@@ -28,8 +30,11 @@ settings = get_settings()
 # Logging configuration should happen before application modules start emitting logs.
 configure_logging()
 
+logger = structlog.get_logger(__name__)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    logger.info("application_started")
     # startup logic: create DB tables
     # print("START-UP")
     # async with engine.begin() as conn:
@@ -39,9 +44,11 @@ async def lifespan(app: FastAPI):
     # as database is now handled by Alembic (external to this code)
     yield   # The app runs during this time
     # Shutdown: do any cleanup here if needed
+    logger.info("application_stopped")
     await engine.dispose()  # clean up
 
-app = FastAPI()
+# app = FastAPI()   # lifespan wasn't passed into FastAPI !!!!!!!
+app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(RequestLoggingMiddleware)
 
@@ -67,6 +74,30 @@ app.include_router(VideoRouter)
 app.include_router(CategoryRouter)
 app.include_router(SeriesRouter)
 app.include_router(ThumbnailRouter)
+
+# This ensures unexpected application exceptions are logged centrally.
+@app.exception_handler(Exception)
+async def global_exception_handler(
+    request: Request,
+    exc: Exception,
+):
+    logger.exception(
+        "unhandled_application_exception",
+        request_id=getattr(request.state, "request_id", None),
+        method=request.method,
+        path=request.url.path,
+        exception_type=type(exc).__name__,
+    )
+
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": "Internal Server Error"
+        },
+        headers={
+            "X-Request-ID": getattr(request.state, "request_id", "")
+        },
+    )
 
 # Use settings as Dependency Injection
 @app.get("/root", status_code=status.HTTP_200_OK)
