@@ -33,6 +33,10 @@ build:
 rebuild:
 	$(COMPOSE) $(DEV_FILES) build --no-cache
 
+# # docker compose --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml up --build
+# docker compose --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml up --build --remove-orphans
+# docker compose --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml exec backend pytest -v
+
 .PHONY: down
 down:
 	$(COMPOSE) $(DEV_FILES) down
