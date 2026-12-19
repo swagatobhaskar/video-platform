@@ -1,4 +1,5 @@
 import uuid
+import structlog
 from fastapi import HTTPException, Request, Response, Depends, APIRouter, Query, status, Cookie
 from sqlalchemy import or_, select
 from datetime import timedelta
@@ -15,6 +16,10 @@ from app.core.security import hash_password, verify_password, set_auth_cookies, 
 # from app.core.jwt_config import create_access_token, create_refresh_token
 from app.core.config import get_settings
 
+# Import the same Structlog interface wherever needed.
+logger = structlog.get_logger(__name__)
+
+
 settings = get_settings()
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -25,6 +30,11 @@ async def register(
     new_user_data: user_schema.UserCreate,
     session: AsyncSession = Depends(get_db)
 ):
+    logger.info(
+        "registering_new_user",
+        new_user_email=new_user_data.email,
+    )
+
     email = str(new_user_data.email).strip().lower()
     username = new_user_data.username.strip()
 
@@ -47,6 +57,11 @@ async def register(
 
     try:
         await session.commit()
+
+        logger.info(
+            "new_user_registration_successful",
+            new_user_email=new_user_data.email,
+        )
     except IntegrityError:  # race on the unique email index
         await session.rollback()
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Email or username already registered!")

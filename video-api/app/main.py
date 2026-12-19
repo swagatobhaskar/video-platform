@@ -6,6 +6,9 @@ from contextlib import asynccontextmanager
 
 from app.core.config import get_settings, Settings
 from app.core.database import engine
+from app.core.logging import configure_logging
+
+from app.middleware.logging_middleware import RequestLoggingMiddleware
 
 from app.api.routes.user import router as UserRouter
 from app.api.routes.auth import router as AuthRouter
@@ -22,6 +25,9 @@ from app.api.exception_handlers import app_exception_handler
 
 settings = get_settings()
 
+# Logging configuration should happen before application modules start emitting logs.
+configure_logging()
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # startup logic: create DB tables
@@ -36,6 +42,8 @@ async def lifespan(app: FastAPI):
     await engine.dispose()  # clean up
 
 app = FastAPI()
+
+app.add_middleware(RequestLoggingMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
