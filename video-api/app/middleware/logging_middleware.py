@@ -1,5 +1,6 @@
 import time
 import uuid
+import re
 import structlog
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
@@ -14,7 +15,14 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
 
-        request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+        incoming_id = request.headers.get("X-Request-ID")
+
+        if incoming_id and re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", incoming_id,):
+            request_id = incoming_id
+        else:
+            request_id = str(uuid.uuid4())
+
+        request.state.request_id = request_id
 
         structlog.contextvars.clear_contextvars()
         
@@ -42,10 +50,20 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             response.headers["X-Request-ID"] = request_id
 
             return response
-        
-        except Exception:
-            logger.exception("request_failed")
-            raise
+
+        # Let the global exception handler own unexpected exception logging. Remove the exception logging from the middleware.
+        # Your middleware should be responsible for request lifecycle logging, not exception ownership.
+        # 
+        # except Exception:
+        #     logger.exception("request_failed")
+        #     raise
 
         finally:
             structlog.contextvars.clear_contextvars()
+
+"""
+One limitation remains: if an unexpected exception propagates out of the middleware,
+you won't get a request_completed event for that request. That's acceptable initially,
+because the exception handler provides the failure record. You can later introduce a pure ASGI middleware
+if you need more precise lifecycle instrumentation and context propagation.
+"""
