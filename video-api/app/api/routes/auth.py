@@ -31,8 +31,8 @@ async def register(
     session: AsyncSession = Depends(get_db)
 ):
     logger.info(
-        "registering_new_user",
-        new_user_email=new_user_data.email,
+        "user_registration_started",
+        # don't log Personally Identifiable Information (PII)
     )
 
     email = str(new_user_data.email).strip().lower()
@@ -46,6 +46,7 @@ async def register(
     ).scalar_one_or_none()
 
     if existing_user:
+        logger.warning("user_registration_rejected", reason="account_already_exists",)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email or username already registered!")
 
     new_user = User(
@@ -57,13 +58,13 @@ async def register(
 
     try:
         await session.commit()
-
-        logger.info(
-            "new_user_registration_successful",
-            new_user_email=new_user_data.email,
-        )
+        # await session.refresh(new_user)
+        logger.info("user_registration_completed") #, user_id=new_user.id,)
+        
     except IntegrityError:  # race on the unique email index
         await session.rollback()
+        logger.warning("user_registration_rejected", reason="database_integrity_error",)
+
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Email or username already registered!")
     await session.refresh(new_user)
 
