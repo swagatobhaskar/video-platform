@@ -6,6 +6,8 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
+from prometheus_fastapi_instrumentator import Instrumentator
+
 from app.core.config import get_settings, Settings
 from app.core.database import engine
 from app.core.logging import configure_logging
@@ -64,6 +66,14 @@ app.add_exception_handler(
     AppException,
     app_exception_handler,
 )
+
+instrumentor = Instrumentator(
+    should_ignore_untemplated=True,
+    should_group_status_codes=True,
+    should_instrument_requests_inprogress=True,
+)
+
+instrumentor.instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
 
 app.include_router(UserRouter)
 app.include_router(AuthRouter)

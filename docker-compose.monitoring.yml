@@ -1,0 +1,64 @@
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    restart: unless-stopped
+
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+      - "--storage.tsdb.retention.size=512MB"
+
+    expose:
+      - "9090"
+
+    networks:
+      - default
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    restart: unless-stopped
+
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin  # ${GRAFANA_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+
+    volumes:
+      - grafana_data:/var/lib/grafana
+    # ports:
+    #   - "127.0.0.1:3000:3000"
+    expose:
+      - "3000"
+    depends_on:
+      - prometheus
+    networks:
+      - default
+
+  # Node exporter service monitors the droplet- CPU usage, memory usage, disk space, disk I/O, Network Traffic, System Load
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: node-exporter
+    restart: unless-stopped
+    command:
+      - "--path.rootfs=/host"
+    volumes:
+      - "/:/host:ro,rslave"
+    expose:
+      - "9100"
+    networks:
+      - default
+
+volumes:
+  prometheus_data:
+  grafana_data:
+
+# Notice that Grafana is bound to 127.0.0.1, so it isn't publicly accessible. You can access it through an SSH tunnel:
+# ssh -L 3000:localhost:3000 root@YOUR_DROPLET_IP
+# Then visit: http://localhost:3000
