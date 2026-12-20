@@ -101,6 +101,14 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+    
+    # configure Docker log rotation to prevent logs from filling your Droplet's disk.
+    # Later, you can introduce Loki to query and visualize your structured logs inside Grafana.
+    # logging:
+    #   driver: json-file
+    #   options:
+    #     max-size: "10m"
+    #     max-file: "3"
 
   # seed:
   #   build:
