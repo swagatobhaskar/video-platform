@@ -12,6 +12,16 @@ import structlog
 # The context-variable processor is particularly important because
 # request-specific attributes can automatically appear in logs throughout the request lifecycle.
 
+
+class DynamicStdout:
+    """Always write to the current stdout stream."""
+
+    def write(self, message):
+        return sys.stdout.write(message)
+
+    def flush(self):
+        return sys.stdout.flush()
+
 def configure_logging() -> None:
     timestamper = structlog.processors.TimeStamper(fmt="iso", utc=True)
 
@@ -34,7 +44,7 @@ def configure_logging() -> None:
         ],
     )
 
-    handler = logging.StreamHandler(sys.stdout)
+    handler = logging.StreamHandler(DynamicStdout())  # (sys.stdout)
     handler.setFormatter(formatter)
 
     logging.basicConfig(
