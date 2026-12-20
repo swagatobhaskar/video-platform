@@ -69,6 +69,12 @@ exec-db:
 ps:
 	$(COMPOSE) $(DEV_FILES) ps
 
+# With Monitoring
+.PHONY: dev-monitoring
+dev-monitoring:
+# 	$(COMPOSE) $(DEV_FILES) -f docker-compose.monitoring.yml up
+	docker compose --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.monitoring.yml -f docker-compose.dev.yml up
+
 # ==========================================
 # Alembic
 # ==========================================
