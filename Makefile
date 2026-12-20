@@ -98,7 +98,7 @@ shell:
 
 .PHONY: test
 test:
-	$(COMPOSE) $(DEV_FILES) exec backend pytest
+	$(COMPOSE) $(DEV_FILES) exec backend pytest -v
 
 # ==========================================
 # Production (run on the droplet; images are built by GitHub Actions)
