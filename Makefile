@@ -5,9 +5,9 @@ DOMAIN ?= itcreators.in
 EMAIL  ?= bhaskarswagato@gmail.com
 
 COMPOSE = docker compose
-DEV_FILES = --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml
+DEV_FILES = --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.monitoring.yml
 
-PROD_FILES = --env-file ./.env -f docker-compose.yml -f docker-compose.prod.yml
+PROD_FILES = --env-file ./.env -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.monitoring.yml
 
 CERTBOT = $(COMPOSE) $(PROD_FILES) run --rm --entrypoint certbot certbot
 
@@ -72,8 +72,7 @@ ps:
 # With Monitoring
 .PHONY: dev-monitoring
 dev-monitoring:
-# 	$(COMPOSE) $(DEV_FILES) -f docker-compose.monitoring.yml up
-	docker compose --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.monitoring.yml -f docker-compose.dev.yml up
+	docker compose --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.monitoring.yml up
 
 # ==========================================
 # Alembic

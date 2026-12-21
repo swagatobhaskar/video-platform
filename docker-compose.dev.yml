@@ -89,6 +89,20 @@ services:
     expose:
       - "5173"
 
+  # ===========================================================
+  # Monitoring
+  # ===========================================================
+  prometheus:
+    ports: ["127.0.0.1:9090:9090"]
+
+  grafana:
+    ports: ["127.0.0.1:3000:3000"]
+  
+  node-exporter:
+    ports: ["127.0.0.1:9100:9100"]   # optional; handy for viewing raw metrics in dev
+
+    # no ports needed at all; Prometheus reaches it on the Docker network
+
 
   # ============================================================
   # Nginx - Development

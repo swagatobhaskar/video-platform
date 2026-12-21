@@ -1,9 +1,8 @@
 services:
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.5.0
     container_name: prometheus
     restart: unless-stopped
-
     volumes:
       - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
@@ -18,37 +17,42 @@ services:
     # but not directly to your host machine.
     expose:
       - "9090"
+    mem_limit: 256m
     # To access them locally, add:
-    ports:
-    - "9090:9090"
-
-    networks:
-      - default
+    # ports:
+    #   - "9090:9090"
+    logging: &default-logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:12.1.0
     container_name: grafana
     restart: unless-stopped
-
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin  # ${GRAFANA_PASSWORD}
       GF_USERS_ALLOW_SIGN_UP: "false"
-
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
     volumes:
       - grafana_data:/var/lib/grafana
-    ports:
-      - "3000:3000"
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    # ports:
+    #   - "3000:3000"
     expose:
       - "3000"
     depends_on:
       - prometheus
-    networks:
-      - default
+    mem_limit: 256m
+    logging: *default-logging
 
   # Node exporter service monitors the droplet- CPU usage, memory usage, disk space, disk I/O, Network Traffic, System Load
   node-exporter:
-    image: prom/node-exporter:latest
+    image: prom/node-exporter:v1.9.1   # pin, never latest
     container_name: node-exporter
     restart: unless-stopped
     command:
@@ -57,10 +61,10 @@ services:
       - "/:/host:ro,rslave"
     expose:
       - "9100"
-    ports:
-      - "9100:9100"
-    networks:
-      - default
+    # ports:
+    #   - "9100:9100"
+    mem_limit: 64m
+    logging: *default-logging
 
 volumes:
   prometheus_data:
