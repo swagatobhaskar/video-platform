@@ -90,7 +90,7 @@ jobs:
             host: ${{ secrets.DROPLET_HOST }}
             username: ${{ secrets.DROPLET_USER }}
             key: ${{ secrets.DROPLET_SSH_KEY }}
-            source: "docker-compose.yml,docker-compose.prod.yml,Makefile,nginx/nginx.conf,nginx/prod/*.conf" # nginx/dev/default.conf is not required
+            source: "docker-compose.yml,docker-compose.prod.yml,docker-compose.monitoring.yml,Makefile,nginx/nginx.conf,nginx/prod/*.conf" # nginx/dev/default.conf is not required
             target: /var/www/videocms
 
         - name: Pull images and restart
