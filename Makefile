@@ -5,9 +5,9 @@ DOMAIN ?= itcreators.in
 EMAIL  ?= bhaskarswagato@gmail.com
 
 COMPOSE = docker compose
-DEV_FILES = --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml
+DEV_FILES = --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.monitoring.yml
 
-PROD_FILES = --env-file ./.env -f docker-compose.yml -f docker-compose.prod.yml
+PROD_FILES = --env-file ./.env -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.monitoring.yml
 
 CERTBOT = $(COMPOSE) $(PROD_FILES) run --rm --entrypoint certbot certbot
 
@@ -32,6 +32,10 @@ build:
 .PHONY: rebuild
 rebuild:
 	$(COMPOSE) $(DEV_FILES) build --no-cache
+
+# # docker compose --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml up --build
+# docker compose --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml up --build --remove-orphans
+# docker compose --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml exec backend pytest -v
 
 .PHONY: down
 down:
@@ -65,6 +69,11 @@ exec-db:
 ps:
 	$(COMPOSE) $(DEV_FILES) ps
 
+# With Monitoring
+.PHONY: dev-monitoring
+dev-monitoring:
+	docker compose --env-file ./video-api/.env -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.monitoring.yml up
+
 # ==========================================
 # Alembic
 # ==========================================
@@ -94,7 +103,7 @@ shell:
 
 .PHONY: test
 test:
-	$(COMPOSE) $(DEV_FILES) exec backend pytest
+	$(COMPOSE) $(DEV_FILES) exec backend pytest -v
 
 # ==========================================
 # Production (run on the droplet; images are built by GitHub Actions)
